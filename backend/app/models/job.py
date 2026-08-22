@@ -8,10 +8,6 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
 
-# kind: 'parse' | 'generate'
-# status: parsing|aligning|drafting_plan|awaiting_review|drafting_cblm
-#         |validating|exporting|done|failed
-
 
 class Job(Base):
     __tablename__ = "jobs"
@@ -20,7 +16,6 @@ class Job(Base):
     project_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("projects.id"), nullable=False
     )
-    kind: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[str] = mapped_column(Text, nullable=False)
     checkpoint: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     error: Mapped[str | None] = mapped_column(Text)

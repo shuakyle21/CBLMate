@@ -8,9 +8,6 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
 
-# doc_type: 'session_plan' | 'info_sheet' | 'task_sheet' | 'self_check' | 'answer_key'
-# status: 'ok' | 'failed_after_retries'
-
 
 class GeneratedDocument(Base):
     __tablename__ = "generated_documents"

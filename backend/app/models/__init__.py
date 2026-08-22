@@ -4,7 +4,6 @@ from app.models.job import Job
 from app.models.job_event import JobEvent
 from app.models.parsed_structure import ParsedStructure
 from app.models.project import Project
-from app.models.session_plan import SessionPlan
 from app.models.source_upload import SourceUpload
 
 __all__ = [
@@ -14,6 +13,5 @@ __all__ = [
     "JobEvent",
     "ParsedStructure",
     "Project",
-    "SessionPlan",
     "SourceUpload",
 ]

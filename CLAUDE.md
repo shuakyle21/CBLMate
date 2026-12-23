@@ -125,7 +125,9 @@ of sync with the code.**
 - `docs/specs/SYSTEM_DESIGN.md`, `docs/specs/ARCHITECTURE.md`,
   `docs/specs/TECHNICAL_DIAGRAMS.md`, `docs/specs/DATA_MODEL_DIAGRAMS.md`,
   `docs/specs/USECASE_DIAGRAM.md`, `docs/specs/PRD.md` — architecture and data model
-  detail.
+  detail. `docs/specs/SYSTEM_DESIGN_GUIDE.md` — plain-language walkthrough of the
+  components, run flow, rate-limit topology, and now-vs-later split, plus open issues
+  found across the specs (§9).
 - `docs/specs/DESIGN.md`, `docs/specs/USER_FLOWS.md` — UI/UX design spec.
 - `docs/prompts/` — prompt source docs (`BUILD_PROMPT.md`, `DESIGN_PROMPT.md`,
   `PROMPTS.md`) used to drive generation of the specs/design above, not runtime

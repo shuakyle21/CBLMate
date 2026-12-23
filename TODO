@@ -5,7 +5,7 @@ backend bootstrapping is already done — see `docs/todos/BUILD_CHECKLIST.md` §
 2026-08-19 on a different branch. Its data-model list (line 4 below: `session_plans`,
 `jobs.kind`, "two required inputs") reflects the pre-reversal schema and needs the same
 migration BUILD_CHECKLIST.md §1's "Schema follow-up" section already tracks — not this
-file. **For current scope and next steps, read `docs/plans/PLAN.md` and
+file. **For current scope and next steps, read `docs/plan/PLAN.md` and
 `docs/todos/BUILD_CHECKLIST.md` instead.**
 
 ---
@@ -62,7 +62,7 @@ Optional parallel work
 - Scope is the next backend milestone through parser/alignment readiness, not the complete MVP.
 - The public API uses documented `/projects` and `/jobs` paths; do not preserve the accidental `/api` prefix without a new explicit decision.
 - The TODO is intended for VS Code integration and handoff, not as embedded application behavior. Provide both the visible Copilot checklist and a repository-level `.vscode/tasks.json` with executable, non-destructive validation tasks; no task comments, roadmap constants, or UI TODO panels belong in production code.
-- Frontend fixture replacement, RQ/Redis execution, LangGraph nodes, review/resume, validation/retry, document export, deployment, auth, OCR, and default RAG are excluded from this milestone.
+- Frontend fixture replacement, background execution, LangGraph nodes, review/resume, validation/retry, document export, deployment, auth, OCR, and default RAG are excluded from this milestone.
 - The Enhanced CBC remains a required input and is never generated.
 
 **Further Considerations**

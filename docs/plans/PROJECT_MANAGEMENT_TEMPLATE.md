@@ -1,4 +1,4 @@
-# tesda-cbc-agent — Project Management Template
+# tesda-cbc-agent: Project Management Template
 
 Use this template to plan and run an execution cycle for this repository without
 drifting from locked scope decisions.
@@ -17,13 +17,13 @@ drifting from locked scope decisions.
 
 ## 2) Scope guardrails (must stay true)
 
-- Source of scope truth: `docs/plans/PLAN.md` (locked decisions).
+- Source of scope truth: `docs/plan/PLAN.md` (locked decisions).
 - Source of execution truth: GitHub Project board.
 - Build order baseline: `docs/todos/BUILD_CHECKLIST.md`.
 - Product shape for MVP:
   - Required uploads: TR `.pdf` + Enhanced CBC `.docx`
   - Backend-first delivery
-  - Minimal Gradio UI (separate process)
+  - Minimal Nuxt UI chat frontend (separate process)
 - Explicitly out of scope unless a locked decision is revised:
   - Multi-user auth
   - Full qualification generation in one run
@@ -58,7 +58,7 @@ issues when needed.
 
 | Candidate source (file + section) | Proposed issue title | Type | Priority | Milestone | Component | Dependency notes |
 |---|---|---|---|---|---|---|
-|  |  | Feature/Bug/Docs/Chore/Spike | P0/P1/P2/P3 | M0–M8/Contract | API/Parser/LangGraph/Export/UI/Infra |  |
+|  |  | Feature/Bug/Docs/Chore/Spike | P0/P1/P2/P3 | M0 to M8/Contract | API/Parser/LangGraph/Export/UI/Infra |  |
 
 ### Issue quality bar (required per issue)
 
@@ -162,7 +162,7 @@ Fill this table at cycle close.
 - Out of scope:
   - <item>
 - Locked-decision checks:
-  - [ ] Honors docs/plans/PLAN.md constraints
+  - [ ] Honors docs/plan/PLAN.md constraints
 
 ## Acceptance criteria
 - [ ] <objective criterion>

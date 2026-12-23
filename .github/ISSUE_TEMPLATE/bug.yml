@@ -15,7 +15,7 @@ body:
     attributes:
       label: Scope boundaries
       description: Affected area and non-goals for the fix.
-      placeholder: Must align with `/home/runner/work/tesda-cbc-agent/tesda-cbc-agent/docs/plans/PLAN.md`.
+      placeholder: Must align with `/home/runner/work/tesda-cbc-agent/tesda-cbc-agent/docs/plan/PLAN.md`.
     validations:
       required: true
   - type: textarea

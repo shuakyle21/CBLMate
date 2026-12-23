@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         Use this template for the single tracking issue that coordinates milestone sequencing and blockers.
-        Keep scope aligned with `/home/runner/work/tesda-cbc-agent/tesda-cbc-agent/docs/plans/PLAN.md` and `/home/runner/work/tesda-cbc-agent/tesda-cbc-agent/docs/todos/BUILD_CHECKLIST.md`.
+        Keep scope aligned with `/home/runner/work/tesda-cbc-agent/tesda-cbc-agent/docs/plan/PLAN.md` and `/home/runner/work/tesda-cbc-agent/tesda-cbc-agent/docs/todos/BUILD_CHECKLIST.md`.
   - type: textarea
     id: summary
     attributes:

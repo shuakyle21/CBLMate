@@ -1,10 +1,10 @@
-# tesda-cbc-agent — Data Model Diagrams
+# tesda-cbc-agent: Data Model Diagrams
 
 Source of truth: `SYSTEM_DESIGN.md` §3 and the lifecycle rules in `SYSTEM_DESIGN.md` §5.
 
 **Revised 2026-08-18, then twice more on 2026-08-22.** Three required sources (TR, CBC,
-Session Plan — all parsed, none generated), **one** job kind spanning parse through
-export, and a single human review pause right after `align_sources` — CBLM is the
+Session Plan (all parsed, none generated), **one** job kind spanning parse through
+export, and a single human review pause right after `align_sources`. CBLM is the
 system's only generated output.
 
 These diagrams model the current backend schema and the way it behaves at runtime.
@@ -100,7 +100,7 @@ stateDiagram-v2
     aligning --> awaiting_review : align_sources done,<br/>graph interrupted, checkpoint persisted
     aligning --> failed : three-way join unusable
 
-    awaiting_review --> drafting_cblm : POST /jobs/id/resume<br/>{ uc_id, lo_ids } — SAME job resumes
+    awaiting_review --> drafting_cblm : POST /jobs/id/resume<br/>{ uc_id, lo_ids }, SAME job resumes
 
     drafting_cblm --> validating : all drafts attempted
     drafting_cblm --> failed : uncaught exception
@@ -116,11 +116,12 @@ stateDiagram-v2
 
     note right of awaiting_review
         NOT a failure and NOT a stall.
-        The RQ job ENDS here; state lives in
-        jobs.checkpoint. Resume enqueues a NEW RQ job
+        The Inngest run ENDS here; state lives in
+        jobs.checkpoint. Resume sends an event that
+        starts a NEW Inngest run
         that continues the SAME graph run.
         Exclude this status from any job-timeout sweep.
-        No jobs.kind column — one job kind, not two.
+        No jobs.kind column. One job kind, not two.
     end note
 
     note right of validating
@@ -137,7 +138,7 @@ stateDiagram-v2
 ```
 
 > **What changed vs the previous version:** the old diagram modeled two disconnected
-> state machines — `job(kind=parse)` ending at `done` on its own, and a separate
+> state machines (`job(kind=parse)` ending at `done` on its own, and a separate
 > `job(kind=generate)` starting fresh after `drafting_plan`. That's gone: one job, one
 > continuous state machine, `awaiting_review` sitting where the old `parsing→aligning→done`
 > chain used to terminate.
@@ -149,12 +150,12 @@ This diagram shows which tables are written during each major phase.
 ```mermaid
 flowchart LR
     UPLOAD["Source upload (tr + cbc + session_plan)"] --> T1["source_uploads"]
-    PARSEREQ["Parse request<br/>POST /projects/id/parse"] --> J0["jobs<br/><i>one kind — no jobs.kind column</i>"]
+    PARSEREQ["Parse request<br/>POST /projects/id/parse"] --> J0["jobs<br/><i>one kind, no jobs.kind column</i>"]
     J0 --> PS["parsed_structures<br/>incl. per-LO topics from<br/>the parsed Session Plan"]
     PS --> PAUSE["status = awaiting_review<br/>checkpoint persisted<br/><i>job ends here</i>"]
     PAUSE --> SELECT["Human reviews alignment,<br/>picks UC + LOs"]
     SELECT --> RESUME["POST /jobs/id/resume<br/>{ uc_id, lo_ids }"] --> J0
-    WORKER["RQ worker / LangGraph"] --> E1["job_events"]
+    WORKER["Inngest function / LangGraph"] --> E1["job_events"]
     WORKER --> D1["generated_documents"]
     WORKER --> C1["corpus_chunks<br/>read only, insurance path"]
 
@@ -177,9 +178,9 @@ flowchart LR
     class SELECT,PAUSE,RESUME human
 ```
 
-> **What changed vs the previous version:** no `session_plans` table write — Session
+> **What changed vs the previous version:** no `session_plans` table write. Session
 > Plan is parsed input, its topics live in `parsed_structures.structure`. One `jobs` row
-> per run, not two (`kind=parse` then `kind=generate`) — `RESUME` loops back into the
+> per run, not two (`kind=parse` then `kind=generate`). `RESUME` loops back into the
 > *same* `J0`, not a new `J1`.
 
 ## 4. Event semantics
@@ -214,14 +215,14 @@ flowchart TD
 - `generated_documents.status = failed_after_retries` is not the same as job failure.
 - `corpus_chunks` is retained as **RAG insurance only** and is unused by default; the MVP
   retriever is a few-shot lookup with no vector store.
-- `awaiting_review` is a normal state, not an error. The RQ job ends at the interrupt and a
-  resume enqueues a new one — never hold a worker slot for human latency.
+- `awaiting_review` is a normal state, not an error. The Inngest run ends at the interrupt
+  and a resume event starts a new one. Never hold a run open for human latency.
 - Resuming must be idempotent: guard on `jobs.status` still being `awaiting_review` at
-  resume time — there's no `session_plans.approved_at` to guard on any more, the table is
+  resume time. There's no `session_plans.approved_at` to guard on any more, the table is
   dropped (Session Plan is parsed input, not an editable artifact this system tracks
   approval for).
 - `generated_documents.content` stores structured content **alongside** the rendered
   `.docx`. This is what keeps the post-MVP chat / "Improve with AI" layer possible without
-  re-parsing Word output — see `SYSTEM_DESIGN.md` §9.
-- ~~If you later move to the TR + CBC source model…~~ **Done** — `source_uploads` landed
+  re-parsing Word output. See `SYSTEM_DESIGN.md` §9.
+- ~~If you later move to the TR + CBC source model…~~ **Done.** `source_uploads` landed
   2026-08-18; extended to a third role (`session_plan`) 2026-08-22.

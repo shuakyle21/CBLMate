@@ -1,4 +1,4 @@
-# tesda-cbc-agent — Product Requirements
+# tesda-cbc-agent: Product Requirements
 
 **Status:** pre-implementation. Companion to `PLAN.md` (scope decisions + milestones),
 `SYSTEM_DESIGN.md` (technical architecture), and `CBC_DOMAIN_RULES.md` (domain source of
@@ -11,7 +11,7 @@ rule, `CBC_DOMAIN_RULES.md` is the authority.
 ## 1. Problem
 
 A TESDA trainer preparing to deliver a qualification must author, by hand, a full CBLM
-(Competency-Based Learning Material) section-set per Learning Outcome — grounded in
+(Competency-Based Learning Material) section-set per Learning Outcome, grounded in
 documents the trainer already has: the official Training Regulation (TR), the Enhanced
 CBC, and a Session Plan. The derivation from TR/CBC facts and Session Plan topic
 numbering into CBLM content is rule-heavy (see `CBC_DOMAIN_RULES.md` §2, §9), tedious,
@@ -19,14 +19,14 @@ and error-prone: performance criteria get attached to the wrong element, topic n
 drifts, methodologies don't reflect the assessment criteria.
 
 The work is days of copying, restructuring, and re-voicing per competency. It is not
-creative work, but it is not pure mechanical transformation either — parts require
+creative work, but it is not pure mechanical transformation either. Parts require
 authorship grounded in house style.
 
 ## 2. Goal and non-goals
 
 **Goal.** Given a TESDA TR PDF, an Enhanced CBC `.docx`, and a trainer's Session Plan
 (PDF), produce a trainer-editable first draft of the CBLM section-set for one competency,
-as `.docx` files matching real TESDA templates — correct in structure, grounded in the
+as `.docx` files matching real TESDA templates, correct in structure, grounded in the
 TR's facts and the CBC's assessment criteria, numbered per the Session Plan's own topic
 breakdown, and stylistically consistent with the 2026 Style Specification Matrix.
 
@@ -36,13 +36,13 @@ breakdown, and stylistically consistent with the 2026 Style Specification Matrix
 **Non-goals for MVP** (each is a locked decision in `PLAN.md` §1):
 
 - Not a trainer product. No dashboard, no multi-project management UI, no collaboration.
-- No authentication and no multi-tenancy — single user, local dev.
+- No authentication and no multi-tenancy. Single user, local dev.
 - No in-app rich-text editor. Final edits happen in Word.
-- No full-qualification runs. One competency (~4–5 LOs) per job.
+- No full-qualification runs. One competency (~4 to 5 LOs) per job.
 - No OCR / vision parsing. TR/CBC/Session Plan are all digitally-typed, not scanned.
 - No hosting/deployment. Local only until the pipeline works.
-- No CBC or Session Plan generation. Both are required, parsed uploads — CBLM is the
-  system's only generated output (REVISED 2026-08-22, twice — was CBC-generated then
+- No CBC or Session Plan generation. Both are required, parsed uploads. CBLM is the
+  system's only generated output (REVISED 2026-08-22, twice. It was CBC-generated then
   CBC-as-input; was Session-Plan-generated then Session-Plan-as-input).
 
 **The graded artifact is the agent workflow**, not the product. Any requirement below
@@ -65,74 +65,74 @@ Per competency run:
 
 | Artifact | Count | Produced by |
 |---|---|---|
-| CBC Module | — | **Not produced.** Required upload, parsed deterministically. |
-| Session Plan | — | **Not produced.** Required upload, parsed deterministically — supplies CBLM's topic numbering directly. |
-| CBLM section-set | 4 per LO — Information Sheet, Task/Job/Operation Sheet, Self-Check, Answer Key | LLM drafter, TR-grounded (not retrieval-grounded) |
+| CBC Module | none | **Not produced.** Required upload, parsed deterministically. |
+| Session Plan | none | **Not produced.** Required upload, parsed deterministically. It supplies CBLM's topic numbering directly. |
+| CBLM section-set | 4 per LO: Information Sheet, Task/Job/Operation Sheet, Self-Check, Answer Key | LLM drafter, TR-grounded (not retrieval-grounded) |
 
 For ~5 LOs that is 20 documents, ≈30 LLM calls (`SYSTEM_DESIGN.md` §6).
 
-**Grounding contract (revised 2026-08-18 — TR-grounded traceability, not exemplar RAG).**
+**Grounding contract (revised 2026-08-18: TR-grounded traceability, not exemplar RAG).**
 The uploaded TR supplies **facts** via the prompt, parsed in full as the grounding
 authority; the uploaded CBC drives per-LO generation (assessment criteria); the uploaded
 Session Plan supplies topic numbering. **Style** is supplied deterministically by the
 2026 Style Specification Matrix + Caravan house rules (`CBC_DOMAIN_RULES.md` §1, §8), not
-by retrieval — retrieval's original job disappeared once style became checkable rules.
+by retrieval. Retrieval's original job disappeared once style became checkable rules.
 `RetrieverProtocol` (few-shot default) is kept behind the interface as insurance, not the
 grounding source. The Validator asserts the traceability chain: generated CBLM content →
 CBC assessment criterion → TR performance criterion / critical aspect.
 
 ## 5. Functional requirements
 
-**FR-1 — Project.** Create a project (title, optional qualification code) to hold a
+**FR-1: Project.** Create a project (title, optional qualification code) to hold a
 document-set. Multiple projects persist; no versioning.
 
-**FR-2 — Uploads.** Accept one TR PDF, one Enhanced CBC `.docx`, and one Session Plan PDF
-per project — all three required. Reject at upload time, with a clear error: TR without a
+**FR-2: Uploads.** Accept one TR PDF, one Enhanced CBC `.docx`, and one Session Plan PDF
+per project, all three required. Reject at upload time, with a clear error: TR without a
 usable text layer, CBC that isn't `.docx`, Session Plan that isn't a PDF with a
-recognizable Learning Content column — before a job is enqueued.
+recognizable Learning Content column. Reject before a job is enqueued.
 
-**FR-3 — Parse.** Extract all three sources into validated structured data. TR:
+**FR-3: Parse.** Extract all three sources into validated structured data. TR:
 competency → learning outcomes → performance criteria, required knowledge, range of
 variables, resource implications, methods of assessment, and critical aspects of
-competency — table-aware (`pdfplumber.extract_tables()`), whitespace-repaired,
+competency. Extraction is table-aware (`pdfplumber.extract_tables()`), whitespace-repaired,
 LLM-structured, Pydantic-validated; **each element must carry its own performance
-criteria** — silent cross-attachment is the specific failure mode this requirement exists
-to prevent. CBC: per-LO assessment criteria and topics — `python-docx`, deterministic, no
-LLM. Session Plan: per-LO `TopicRow` (number, content, subtopics) —
+criteria**. Silent cross-attachment is the specific failure mode this requirement exists
+to prevent. CBC: per-LO assessment criteria and topics, using `python-docx`, deterministic, no
+LLM. Session Plan: per-LO `TopicRow` (number, content, subtopics),
 `pdfplumber.extract_tables()`, deterministic, no LLM (the numbering is already literal on
 the page; this extracts, it doesn't interpret). Then `align_sources`: join TR *Element* ↔
 CBC *Learning Outcome* ↔ Session Plan LO heading; unmatched pairs surfaced, never guessed.
 
-**FR-4 — Review and select.** Pause the job after `align_sources` (a LangGraph
-`interrupt_before`, not a plain job boundary — `ARCHITECTURE.md` §3) for the trainer to
+**FR-4: Review and select.** Pause the job after `align_sources` (a LangGraph
+`interrupt_before`, not a plain job boundary; see `ARCHITECTURE.md` §3) for the trainer to
 review the TR↔CBC↔Session-Plan alignment and pick a Unit of Competency and one or more
 Learning Outcomes. `POST /jobs/{id}/resume` continues the same job.
 
-**FR-5 — Retrieve (insurance only).** `RetrieverProtocol` with a `FewShotRetriever`
-default is kept as a seam, not the grounding mechanism — see the Grounding contract in
+**FR-5: Retrieve (insurance only).** `RetrieverProtocol` with a `FewShotRetriever`
+default is kept as a seam, not the grounding mechanism. See the Grounding contract in
 §4. Not required for MVP correctness.
 
-**FR-6 — Draft CBLM sections.** Four per selected LO. Topic numbering comes directly from
-the parsed Session Plan (FR-3) — `draft_cblm` reads it, does not derive or renumber it.
+**FR-6: Draft CBLM sections.** Four per selected LO. Topic numbering comes directly from
+the parsed Session Plan (FR-3). `draft_cblm` reads it and does not derive or renumber it.
 Self-reference is "this module" (never "this unit"); one Information Sheet per topic (per
-however many Learning-Content rows the Session Plan lists for that topic —
+however many Learning-Content rows the Session Plan lists for that topic.
 `CBC_DOMAIN_RULES.md` §9); TOPIC → subtopic structure; chunking strategy applied.
 
-**FR-7 — Validate.** Deterministic structural checks — required sections present, no
+**FR-7: Validate.** Deterministic structural checks: required sections present, no
 empty placeholders, LO count matches the TR, numbering matches the Session Plan.
 **No LLM-as-judge.**
 
-**FR-8 — Retry on validation failure.** A failed section routes back to `draft_cblm`
+**FR-8: Retry on validation failure.** A failed section routes back to `draft_cblm`
 with the failure reason appended to prompt context, bounded at 2 retries. On exhaustion,
-mark that document `failed_after_retries`, log the event, and **continue the run** — one
+mark that document `failed_after_retries`, log the event, and **continue the run**. One
 bad LO must not zero out the others.
 
-**FR-9 — Export.** Render every CBLM artifact to `.docx` via `docxtpl` against real
+**FR-9: Export.** Render every CBLM artifact to `.docx` via `docxtpl` against real
 TESDA template files, and make each downloadable.
 
-**FR-10 — Background execution and progress.** The whole pipeline — parse through
-export, including the FR-4 interrupt — runs as a single RQ job, not a synchronous
-request. The client can poll job status and see a per-node event trace (node, LO,
+**FR-10: Background execution and progress.** The whole pipeline, from parse through
+export and including the FR-4 interrupt, runs as one background job on Inngest, not a
+synchronous request. The client can poll job status and see a per-node event trace (node, LO,
 started/succeeded/failed/retried) while the job runs.
 
 ## 6. Non-functional requirements
@@ -141,11 +141,11 @@ started/succeeded/failed/retried) while the job runs.
 - **Reliability:** never silently emit malformed output; partial success over
   all-or-nothing; every external call wrapped in bounded exponential backoff.
 - **Observability:** every node transition inspectable mid-run. This is a hard
-  requirement — it is the capstone's evidence that the orchestration is real.
+  requirement. It is the capstone's evidence that the orchestration is real.
 - **Latency:** a full competency run completing in low single-digit minutes is fine. Runs
   must be *paced* against free-tier rate limits (~30 req/min), not fanned out at once.
-- **Availability:** none beyond local dev. Single Redis, single Supabase project, single
-  Pinecone index — a deliberate, documented gap.
+- **Availability:** none beyond local dev. Single Inngest server, single Supabase project, single
+  Pinecone index, a deliberate, documented gap.
 
 ## 7. User flow
 
@@ -172,7 +172,7 @@ The product is done for MVP when, for one real TR PDF:
    criterion is attached to the wrong element, and no topic number is mis-transcribed.
 2. `align_sources` produces a complete TR↔CBC↔Session-Plan join, with unmatched pairs
    surfaced rather than guessed.
-3. A full LangGraph run — including the review/select interrupt — produces four CBLM
+3. A full LangGraph run, including the review/select interrupt, produces four CBLM
    sections per selected LO, numbered per the parsed Session Plan.
 4. A deliberately broken draft is caught by the Validator, retried via the conditional
    edge, and the retry is visible in the event trace.
@@ -182,8 +182,8 @@ The product is done for MVP when, for one real TR PDF:
    in Word.
 7. A run's full per-node trace can be shown after the fact.
 
-This set corresponds to milestone **M6** in `PLAN.md` §4 — the minimum submittable
-artifact. M7 (the minimal Gradio UI) is additive.
+This set corresponds to milestone **M6** in `PLAN.md` §4, the minimum submittable
+artifact. M7 (the minimal Nuxt UI) is additive.
 
 ## 9. Risks
 
@@ -193,11 +193,11 @@ artifact. M7 (the minimal Gradio UI) is additive.
 | Free-tier rate limits throttle a ~30-call run | Pace/stagger drafter calls; measure during M0 |
 | Unbounded timeline → scope drift | Milestones are independently demo-able; M6 is the declared floor |
 | Silent parse misattribution (TR criteria, or Session Plan numbering) | Table-aware extraction is locked for all three sources; M1's demo is specifically about criteria attribution and the three-way join |
-| ~~Exemplars that quote their source TR inline leak facts anyway~~ | **Superseded** — grounding is TR-traceability, not exemplar RAG (see §4); retrieval is insurance-only, not on the critical path |
+| ~~Exemplars that quote their source TR inline leak facts anyway~~ | **Superseded.** Grounding is TR-traceability, not exemplar RAG (see §4); retrieval is insurance-only, not on the critical path |
 
 ## 10. Open questions
 
-Carried from `CBC_DOMAIN_RULES.md` §7 and `PLAN.md` §5 — resolve during build:
+Carried from `CBC_DOMAIN_RULES.md` §7 and `PLAN.md` §5. Resolve during build:
 
 - Which TESDA template `.docx` file(s) back the CBLM export (one combined template vs.
   one per section type)?

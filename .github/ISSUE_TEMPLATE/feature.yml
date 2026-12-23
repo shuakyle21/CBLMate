@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Respect locked scope decisions in `/home/runner/work/tesda-cbc-agent/tesda-cbc-agent/docs/plans/PLAN.md`.
+        Respect locked scope decisions in `/home/runner/work/tesda-cbc-agent/tesda-cbc-agent/docs/plan/PLAN.md`.
   - type: textarea
     id: problem
     attributes:

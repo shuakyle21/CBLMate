@@ -1,10 +1,10 @@
-# tesda-cbc-agent — Project Management Setup
+# tesda-cbc-agent: Project Management Setup
 
 ## 1) Tracking scope
 
 Track execution against:
 
-- `/home/runner/work/tesda-cbc-agent/tesda-cbc-agent/docs/todos/BUILD_CHECKLIST.md` sections 2–8 (M0–M8 workstream intent)
+- `/home/runner/work/tesda-cbc-agent/tesda-cbc-agent/docs/todos/BUILD_CHECKLIST.md` sections 2 to 8 (M0 to M8 workstream intent)
 - Section 1a "Project API contract"
 - Section 6 optional template track (templatize TESDA `.docx` files)
 
@@ -93,7 +93,7 @@ For the top-level coordination issue, use `.github/ISSUE_TEMPLATE/project_manage
 Each created issue should include:
 
 1. Problem statement
-2. Scope boundaries (must honor `/home/runner/work/tesda-cbc-agent/tesda-cbc-agent/docs/plans/PLAN.md` locked decisions)
+2. Scope boundaries (must honor `/home/runner/work/tesda-cbc-agent/tesda-cbc-agent/docs/plan/PLAN.md` locked decisions)
 3. Acceptance criteria
 4. Dependencies/blockers
 5. Verification steps

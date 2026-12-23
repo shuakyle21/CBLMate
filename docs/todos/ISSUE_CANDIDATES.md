@@ -12,8 +12,8 @@ Use this file to open atomic GitHub issues. Each issue should link back to the s
 2. **Add `POST /projects` create endpoint**  
    Done when `{title, qualification_code?}` creates a project and returns `{id}`.  
    Source: same as above.
-3. **Add CORS middleware for Gradio origin**  
-   Done when allowed origin is configurable and integrated in `main.py`.  
+3. **Proxy API calls through Nuxt's Nitro server**  
+   Done when `web/` reaches FastAPI server-side, so no CORS middleware is needed.  
    Source: same as above.
 4. **Add projects endpoint tests**  
    Done when `backend/tests/test_projects.py` covers GET/POST behavior and DB dependency wiring.  
@@ -42,14 +42,14 @@ Use this file to open atomic GitHub issues. Each issue should link back to the s
 14. **Implement TR table extraction with `pdfplumber.extract_tables()`**
 15. **Add whitespace-repair pass before structuring**
 16. **Implement LLM structuring to Pydantic TR models**
-17. **Add Redis hash cache for TR structuring output**
+17. **Add Postgres `tr_cache` (file hash) for TR structuring output**
 18. **Implement deterministic CBC parser with `python-docx`**
 19. **Implement deterministic `align_sources` (TR Element ↔ CBC LO)**
 20. **Surface unmatched alignments for human confirmation**
 21. **Persist `parsed_structures` cache rows**
 22. **Add `GET /projects/{id}/structure` endpoint**
 
-Done criteria for items 11–22: feature-specific tests exist and pass, and output shape is consumable by UC/LO selector flow.  
+Done criteria for items 11 to 22: feature-specific tests exist and pass, and output shape is consumable by UC/LO selector flow.  
 Source: `/home/runner/work/tesda-cbc-agent/tesda-cbc-agent/docs/todos/BUILD_CHECKLIST.md` §3
 
 ## M2 grounding checks (BUILD_CHECKLIST §4)
@@ -63,7 +63,7 @@ Source: `/home/runner/work/tesda-cbc-agent/tesda-cbc-agent/docs/todos/BUILD_CHEC
 Done criteria: deterministic checks fail on broken fixtures and pass on aligned fixtures.  
 Source: `.../docs/todos/BUILD_CHECKLIST.md` §4
 
-## M3–M5 LangGraph pipeline (BUILD_CHECKLIST §5)
+## M3 to M5 LangGraph pipeline (BUILD_CHECKLIST §5)
 
 28. **Define `PipelineState`, `LOState`, `TopicRow`**
 29. **Add `HOUSE_RULES` prompt constant**
@@ -95,16 +95,16 @@ Source: `.../docs/todos/BUILD_CHECKLIST.md` §5
 Done criteria: generated output preserves template structure/styles and is downloadable.  
 Source: `.../docs/todos/BUILD_CHECKLIST.md` §6
 
-## M7 minimal Gradio UI (BUILD_CHECKLIST §7)
+## M7 minimal Nuxt UI (BUILD_CHECKLIST)
 
-48. **Scaffold separate-process `gradio_ui/` app**
+48. **Scaffold separate-process `web/` Nuxt app**
 49. **Add project creation/open flow in UI**
-50. **Add dual upload controls (`TR .pdf`, `CBC .docx`)**
+50. **Add three upload controls (`TR .pdf`, `CBC .docx`, Session Plan)**
 51. **Add UC/LO selector backed by `/structure`**
-52. **Add `gr.Timer` job-status polling with `awaiting_review` handling**
+52. **Add job-status polling with `awaiting_review` handling**
 53. **Add review/edit + resume step on `awaiting_review`**
 54. **Surface `/jobs/{id}/report` in status UI**
-55. **Add `gr.DownloadButton` output flow**
+55. **Add `.docx` download flow**
 56. **Keep scope minimal; preserve frozen `frontend/` untouched**
 
 Done criteria: UI can create/open project, upload, run, pause/review/resume, and download outputs.  

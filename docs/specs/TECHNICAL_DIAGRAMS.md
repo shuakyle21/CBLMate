@@ -1,4 +1,4 @@
-# tesda-cbc-agent — Technical Diagrams
+# tesda-cbc-agent: Technical Diagrams
 
 Companion to `PLAN.md` (scope, milestones), `SYSTEM_DESIGN.md` (architecture),
 `PLANNING_DIAGRAM.md` (milestone flow), and `USECASE_DIAGRAM.md` (actors/use cases).
@@ -7,17 +7,17 @@ All diagrams below are validated Mermaid. Section references point back to the
 source-of-truth docs so nothing here drifts silently.
 
 **Hand-updated 2026-08-22** for the CBLM-only, three-upload, single-job-interrupt
-reversal — several diagrams here predated even the interrupt/HITL design and the
+reversal. Several diagrams here predated even the interrupt/HITL design and the
 TR-grounded-traceability pivot, so this was closer to a rewrite than a patch. Prefer a
 `todiagram` MCP tool over further hand-editing for the next full redraw of any diagram
 below (see the diagram-generation preference in memory).
 
 ---
 
-## 1. LangGraph pipeline — nodes, state, and the retry edge
+## 1. LangGraph pipeline: nodes, state, and the retry edge
 
 The capstone centerpiece. Source: `PLAN.md` §2, `SYSTEM_DESIGN.md` §5. **Hand-updated
-2026-08-22** for the CBLM-only, three-upload, single-interrupt reversal — the previous
+2026-08-22** for the CBLM-only, three-upload, single-interrupt reversal. The previous
 version had no interrupt at all and generated a CBC module + Session Plan alongside
 CBLM. Regenerate with a `todiagram` MCP tool for the next full redraw.
 Blue = LLM node, green = deterministic node, amber = conditional branch, red = failure
@@ -67,33 +67,34 @@ flowchart TD
 ```
 
 > **What changed vs the previous version:** no `retriever` node on the critical path
-> (few-shot retrieval is an optional `<<extend>>` off `cblm_drafter`, insurance only — see
+> (few-shot retrieval is an optional `<<extend>>` off `cblm_drafter`, insurance only; see
 > diagram 6), no `cbc_formatter` node (CBC is a parsed upload, not formatted by this
 > system), no `session_plan_drafter` node (Session Plan is a parsed upload). The interrupt
-> — entirely absent from the old diagram — is now the pipeline's one human-in-the-loop
+> (entirely absent from the old diagram) is now the pipeline's one human-in-the-loop
 > step, and it's genuinely mid-graph (`ARCHITECTURE.md` §3), not a plain job boundary.
 
 ---
 
-## 2. Runtime sequence — upload to download
+## 2. Runtime sequence: upload to download
 
 Source: `SYSTEM_DESIGN.md` §2 (data flow) and §4 (API contracts).
-Note FastAPI never touches the LLM — all AI work is inside the RQ worker.
+Note that no client-facing route touches the LLM. All AI work is inside Inngest functions.
+Inngest runs them by calling `/api/inngest` on the FastAPI app.
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor T as Trainer
-    participant UI as Gradio UI<br/>(separate process)
+    participant UI as Nuxt UI<br/>(separate process)
     participant API as FastAPI
-    participant R as Redis (RQ)
-    participant W as RQ Worker<br/>(LangGraph)
+    participant R as Inngest
+    participant W as Inngest function<br/>(LangGraph)
     participant LLM as Groq/OpenRouter
     participant DB as Supabase<br/>(PG + Storage)
 
     T->>UI: select TR PDF, CBC .docx, Session Plan PDF
     UI->>API: POST /projects/{id}/sources (×3)
-    API->>API: cheap format checks — TR text layer,<br/>CBC is .docx, Session Plan has a<br/>Learning Content column
+    API->>API: cheap format checks: TR text layer,<br/>CBC is .docx, Session Plan has a<br/>Learning Content column
     alt any invalid
         API-->>UI: 400 with the specific error
     else all valid
@@ -103,10 +104,10 @@ sequenceDiagram
 
     UI->>API: POST /projects/{id}/parse
     API->>DB: insert jobs (status=parsing)
-    API->>R: enqueue job
+    API->>R: event cblm/job.requested
     API-->>UI: { job_id } (returns immediately)
 
-    R->>W: dequeue
+    R->>W: invoke
 
     Note over W,DB: every node writes job_events<br/>on entry and exit
 
@@ -116,11 +117,11 @@ sequenceDiagram
     LLM-->>W: JSON (Pydantic-validated)
     W->>W: parse_cbc (python-docx, no LLM)
     W->>W: parse_session_plan (pdfplumber tables, no LLM)
-    W->>W: align_sources — TR Element ↔ CBC LO ↔<br/>Session Plan LO heading (no LLM)
+    W->>W: align_sources: TR Element ↔ CBC LO ↔<br/>Session Plan LO heading (no LLM)
     W->>DB: cache parsed_structures + job_events (succeeded)
 
     W->>DB: jobs.status = awaiting_review<br/>checkpoint persisted
-    Note over W,DB: job ENDS here — no worker slot held
+    Note over W,DB: run ENDS here, nothing held open
 
     loop polling every 2s
         UI->>API: GET /jobs/{job_id}
@@ -132,8 +133,8 @@ sequenceDiagram
     T->>UI: review alignment, pick UC + LO(s)
     UI->>API: POST /jobs/{id}/resume { uc_id, lo_ids }
     API->>DB: guard: status still awaiting_review?
-    API->>R: enqueue resume
-    R->>W: dequeue, resume graph from checkpoint
+    API->>R: event cblm/job.resumed
+    R->>W: invoke, resume graph from checkpoint
 
     loop per selected LO (paced)
         W->>LLM: draft 4 CBLM sections<br/>(topic numbers from parsed Session Plan)
@@ -156,7 +157,7 @@ sequenceDiagram
         API->>DB: read jobs + job_events
         DB-->>API: status + trace
         API-->>UI: { status, events, error? }
-        Note over UI: collapse to latest row per<br/>(node_name, lo_id) — see DESIGN.md §2
+        Note over UI: collapse to latest row per<br/>(node_name, lo_id), see DESIGN.md §2
     end
 
     UI->>API: GET /projects/{id}/documents
@@ -167,15 +168,15 @@ sequenceDiagram
 
 > **What changed vs the previous version:** three uploads via one endpoint
 > (`POST /projects/{id}/sources`, called ×3), not `POST /projects/{id}/tr`. One job-start
-> endpoint (`/parse`) instead of a separate `/generate` — the interrupt/resume sequence,
+> endpoint (`/parse`) instead of a separate `/generate`. The interrupt/resume sequence,
 > entirely missing before, is now explicit. No Embeddings API or Pinecone participants:
 > retrieval is insurance-only (diagram 6), not on this critical path.
 
 ---
 
-## 3. Data model — entity relationships
+## 3. Data model: entity relationships
 
-Source: `SYSTEM_DESIGN.md` §3. Note `corpus_chunks` is deliberately unlinked —
+Source: `SYSTEM_DESIGN.md` §3. Note that `corpus_chunks` is deliberately unlinked.
 the RAG corpus is global, not per-project (trade-off table §7).
 
 ```mermaid
@@ -236,7 +237,7 @@ erDiagram
         uuid project_id FK
         uuid job_id FK
         text doc_type "info_sheet|task_sheet|self_check|answer_key"
-        text lo_id "not null — every doc_type is per-LO now"
+        text lo_id "not null, every doc_type is per-LO now"
         text section_type
         text storage_path
         text status "ok|failed_after_retries"
@@ -245,7 +246,7 @@ erDiagram
 
     corpus_chunks {
         uuid id PK
-        text section_type "filter key — insurance only, unused by default"
+        text section_type "filter key, insurance only, unused by default"
         text content
         text vector_id "vector payload key"
         text source_doc
@@ -254,11 +255,11 @@ erDiagram
 ```
 
 > **What changed vs the previous version:** `tr_uploads` → `source_uploads` (holds all
-> three roles, not just TR); new `parsed_structures` table; `jobs.kind` dropped — one job
+> three roles, not just TR); new `parsed_structures` table; `jobs.kind` dropped, one job
 > kind, spanning parse through export; `jobs.checkpoint` added for the `align_sources`
 > interrupt; `session_plans` table dropped entirely (Session Plan is parsed input, its
 > topic list lives in `parsed_structures.structure`); `generated_documents.doc_type` and
-> `corpus_chunks.section_type` no longer list `session_plan` or `cbc_module` — neither is
+> `corpus_chunks.section_type` no longer list `session_plan` or `cbc_module`. Neither is
 > ever generated.
 
 ---
@@ -270,15 +271,15 @@ The key subtlety: `done` can include partial failures.
 
 ```mermaid
 stateDiagram-v2
-    [*] --> parsing : job dequeued by worker
+    [*] --> parsing : Inngest starts the run
 
     parsing --> aligning : TR + CBC + Session Plan<br/>all parsed
     parsing --> failed : no usable text/table<br/>extracted from any source
 
-    aligning --> awaiting_review : align_sources done<br/>⏸ interrupt_before, checkpoint persisted<br/>JOB ENDS — no worker slot held
+    aligning --> awaiting_review : align_sources done<br/>⏸ interrupt_before, checkpoint persisted<br/>RUN ENDS, nothing held open
     aligning --> failed : uncaught exception
 
-    awaiting_review --> drafting_cblm : POST /jobs/{id}/resume<br/>{ uc_id, lo_ids } — same job resumes
+    awaiting_review --> drafting_cblm : POST /jobs/{id}/resume<br/>{ uc_id, lo_ids }, same job resumes
 
     drafting_cblm --> validating : all drafts attempted
     drafting_cblm --> failed : uncaught exception
@@ -294,7 +295,7 @@ stateDiagram-v2
 
     note right of awaiting_review
         Not a failure, timeout, or stall.
-        May sit here indefinitely — job-timeout
+        May sit here indefinitely. A job timeout
         sweeps must exclude this status.
         Resuming twice must be idempotent:
         guard on jobs.status still being
@@ -322,31 +323,31 @@ stateDiagram-v2
     end note
 ```
 
-> **What changed vs the previous version:** no `retrieving` state — retrieval is
+> **What changed vs the previous version:** no `retrieving` state. Retrieval is
 > insurance-only (diagram 6), not a blocking pipeline phase. `drafting` → `drafting_cblm`
 > (no more `session_plan_drafter` phase). **`awaiting_review` was entirely missing from
-> the previous version** — the interrupt this system's whole HITL story rests on wasn't
+> the previous version**. The interrupt this system's whole HITL story rests on wasn't
 > modeled in its own job-lifecycle diagram.
 
 ---
 
 ## 5. Three distinct failure layers
 
-Source: `SYSTEM_DESIGN.md` §5. The doc's own warning — *don't conflate them* —
+Source: `SYSTEM_DESIGN.md` §5. The doc's own warning (*don't conflate them*)
 is the whole point of this diagram. Only Layer 2 is graded agent logic.
 
 ```mermaid
 flowchart TD
-    subgraph L1["Layer 1 — Transient API failure (plumbing)"]
+    subgraph L1["Layer 1: Transient API failure (plumbing)"]
         direction TB
         A1["external call<br/>LLM / embeddings"] --> A2{"429 / timeout / 5xx?"}
-        A2 -->|"yes"| A3["tenacity exponential backoff<br/>3–5 attempts"]
+        A2 -->|"yes"| A3["tenacity exponential backoff<br/>3 to 5 attempts"]
         A3 --> A1
         A2 -->|"no"| A4["return result"]
         A3 -.->|"attempts exhausted"| ESCALATE1["escalate to Layer 3"]
     end
 
-    subgraph L2["Layer 2 — Validation failure (THE GRADED LOGIC)"]
+    subgraph L2["Layer 2: Validation failure (THE GRADED LOGIC)"]
         direction TB
         B1["validator runs<br/>structural checks"] --> B2{"section valid?"}
         B2 -->|"yes"| B3["accept section"]
@@ -356,10 +357,10 @@ flowchart TD
         B4 -->|"no"| B6["generated_documents.status =<br/>failed_after_retries<br/><b>pipeline continues</b>"]
     end
 
-    subgraph L3["Layer 3 — Job-level failure"]
+    subgraph L3["Layer 3: Job-level failure"]
         direction TB
-        C1["RQ job crashes<br/>or parser unusable"] --> C2["jobs.status = failed<br/>error surfaced verbatim"]
-        C2 --> C3["<b>NO auto-retry</b><br/>side-effecting nodes make<br/>blind re-runs non-idempotent"]
+        C1["Inngest run crashes<br/>or parser unusable"] --> C2["jobs.status = failed<br/>error surfaced verbatim"]
+        C2 --> C3["<b>NO auto-retry</b> (retries=0)<br/>side-effecting nodes make<br/>blind re-runs non-idempotent"]
         C3 --> C4["trainer re-triggers<br/>POST /generate manually"]
     end
 
@@ -382,13 +383,13 @@ flowchart TD
 
 ---
 
-## 6. Retrieval — insurance only, not the grounding mechanism (SUPERSEDED design shown below)
+## 6. Retrieval: insurance only, not the grounding mechanism (SUPERSEDED design shown below)
 
 **Superseded 2026-08-18 by the Grounding decision in `PLAN.md` §1: style comes
 deterministically from the 2026 Style Specification Matrix + Caravan house rules, not from
 retrieval.** The Pinecone/embeddings diagram below was this doc's original design and is
 kept for history, but it does **not** describe MVP behavior. The MVP retriever is
-`FewShotRetriever` — no vector store, no embeddings call, `RetrieverProtocol`'s default —
+`FewShotRetriever`, with no vector store and no embeddings call, is `RetrieverProtocol`'s default.
 kept behind the interface purely as a seam so a vector backend (`PineconeRetriever`) could
 be swapped in later without touching node contracts. Neither path is required for
 correctness.
@@ -399,9 +400,9 @@ correctness.
 
 ```mermaid
 flowchart LR
-    subgraph SEED["Corpus seeding (one-time, offline) — Pinecone path, unused by default"]
+    subgraph SEED["Corpus seeding (one-time, offline): Pinecone path, unused by default"]
         direction TB
-        S1["exemplar CBLMs<br/>(no TRs, no Session Plans<br/>— see PLAN.md §1 Corpus row)"]
+        S1["exemplar CBLMs<br/>(no TRs, no Session Plans,<br/>see PLAN.md §1 Corpus row)"]
         S2["chunk + tag<br/>with section_type"]
         S3["embed via<br/>free-tier API"]
         S4[("corpus_chunks<br/>global, not per-project")]
@@ -445,14 +446,14 @@ flowchart LR
 
 ---
 
-## 7. Parser internals — why table extraction, not flat text
+## 7. Parser internals: why table extraction, not flat text
 
 Source: `SYSTEM_DESIGN.md` §3 (`parsed_structures.structure`), validated against
-*TR — Organic Agriculture Production NC II* (91 pages, text layer present).
+*TR, Organic Agriculture Production NC II* (91 pages, text layer present).
 
 A TR is tables all the way down. The ELEMENT → PERFORMANCE CRITERIA mapping and the
 Evidence Guide both live in cell boundaries. Flat text extraction returns the same
-words in reading order with the column boundary gone — the structure must then be
+words in reading order with the column boundary gone. The structure must then be
 re-inferred by regex, and it fails silently by attaching criteria to the wrong element.
 
 ```mermaid
@@ -473,7 +474,7 @@ flowchart TD
     NORM["whitespace repair<br/><i>'Pre pared' → 'prepared'</i><br/><i>'preven tive' → 'preventive'</i>"]
     NORM --> LLM2["LLM structuring<br/>rows → typed fields"]
     LLM2 --> CD["<b>TRData</b><br/>Pydantic-validated"]
-    CD --> CACHE[("parsed_structures.structure<br/>Redis-cached by file hash,<br/>parse once per upload")]
+    CD --> CACHE[("parsed_structures.structure<br/>cached in Postgres by file hash,<br/>parse once per upload")]
 
     REJECT["flat extract_text()<br/><b>rejected</b><br/>column boundary lost,<br/>fails silently"]
     P2 -.->|"the alternative"| REJECT
@@ -489,27 +490,29 @@ flowchart TD
     class PFAIL,REJECT fail
 ```
 
-> **Dependency note:** `pdfplumber` only — pure Python, no system deps, no ML stack.
+> **Dependency note:** `pdfplumber` only. Pure Python, no system deps, no ML stack.
 > MarkItDown and PyMuPDF were considered and dropped: MarkItDown wraps flat pypdf
 > extraction (the rejected branch above), and Docling's layout model breaks the
 > free-tier / no-GPU constraint in `SYSTEM_DESIGN.md` §1.
 
 ---
 
-## 8. Rate-limit budget — pacing the fan-out
+## 8. Rate-limit budget: pacing the fan-out
 
-Source: `PLAN.md` §1 (free-tier LLM), diagram 1 (`fan-out per LO — paced for rate limits`).
+Source: `PLAN.md` §1 (free-tier LLM), diagram 1 (`fan-out per LO, paced for rate limits`).
 
 Diagram 5 Layer 1 handles *one call* that fails. This diagram handles the different
 problem: **the whole job is a burst.** One competency with 5 LOs is 1 TR-parse call +
 (5 LOs × ~2 retrieval queries, if the insurance path is ever enabled) + 20 CBLM section
-drafts ≈ **30 LLM calls** (`SYSTEM_DESIGN.md` §6 — down from ~35 before Session Plan
+drafts ≈ **30 LLM calls** (`SYSTEM_DESIGN.md` §6, down from ~35 before Session Plan
 generation was cut), plus a retry allowance of up to 2 per drafted section (40 more in
 the worst case). Fired concurrently on a free tier, that trips the per-minute limit and
-every worker hits Layer 1 backoff simultaneously — turning a rate-limit problem into a
+every call hits Layer 1 backoff simultaneously, turning a rate-limit problem into a
 thundering-herd problem.
 
 The fix is a semaphore plus a token-bucket, *before* the call, not backoff after it.
+Inngest's `throttle` does not replace it: that limits how often runs *start*, not the calls
+inside a run.
 
 ```mermaid
 flowchart TD
@@ -519,7 +522,7 @@ flowchart TD
     CHECK -->|"yes"| REJECT["fail fast<br/>jobs.status = failed<br/><i>'competency too large for MVP'</i>"]
     CHECK -->|"no"| SEM
 
-    SEM["<b>asyncio.Semaphore(N)</b><br/>N = 2–3, NOT len(los)<br/><i>caps in-flight calls</i>"]
+    SEM["<b>asyncio.Semaphore(N)</b><br/>N = 2 to 3, NOT len(los)<br/><i>caps in-flight calls</i>"]
 
     SEM --> BUCKET["<b>token bucket</b><br/>refills at the tier's<br/>documented req/min"]
 
@@ -530,7 +533,7 @@ flowchart TD
 
     CALL --> RESULT{"429 anyway?"}
     RESULT -->|"no"| OK["release token<br/>release semaphore slot"]
-    RESULT -->|"yes"| ADAPT["<b>shrink the bucket rate</b><br/>the documented limit was wrong<br/>— adapt, don't just retry"]
+    RESULT -->|"yes"| ADAPT["<b>shrink the bucket rate</b><br/>the documented limit was wrong,<br/>so adapt, don't just retry"]
     ADAPT --> BUCKET
 
     OK --> NEXT["next queued LO section"]
@@ -550,22 +553,22 @@ flowchart TD
 > **Why this is a separate concern from Layer 1.** Backoff is reactive and per-call:
 > it fixes a request that already failed. Pacing is proactive and per-job: it stops the
 > burst from happening. Building only the first means the M4 demo stalls in retry storms
-> and looks like a broken pipeline. This also caps the *cost* of the retry edge — a
+> and looks like a broken pipeline. This also caps the *cost* of the retry edge. A
 > bounded retry count bounds correctness work, but only the budget check bounds spend.
 
 ---
 
-## 9. Observability — one trace per job, two consumers
+## 9. Observability: one trace per job, two consumers
 
 Source: `SYSTEM_DESIGN.md` §3 (`job_events`), diagram 3 (ER model).
 
 `job_events` already exists in the schema. This diagram is about the thing that makes it
 worth having: **the same rows serve both the trainer's progress bar and your debugging.**
-No Prometheus, no separate metrics stack — one append-only table, two readers.
+No Prometheus and no separate metrics stack. One append-only table has two readers.
 
 ```mermaid
 flowchart LR
-    subgraph W["RQ worker — every node writes on entry and exit"]
+    subgraph W["Inngest function: every node writes on entry and exit"]
         direction TB
         N1["parse_tr / parse_cbc /<br/>parse_session_plan / align_sources"] --> E1["node_name, lo_id,<br/>status, detail, ts"]
         N2["retriever (if insurance<br/>path enabled)"] --> E1
@@ -579,13 +582,13 @@ flowchart LR
     TBL --> C1
     TBL --> C2
 
-    subgraph C1["Consumer 1 — the trainer (live)"]
+    subgraph C1["Consumer 1: the trainer (live)"]
         direction TB
         P1["GET /jobs/{job_id}"] --> P2["<b>collapse to latest row per<br/>(node_name, lo_id)</b><br/>→ progress list"]
-        P2 --> P3["Gradio gr.Timer polls every 2s<br/>while status is non-terminal"]
+        P2 --> P3["Nuxt UI polls every 2s<br/>while status is non-terminal"]
     end
 
-    subgraph C2["Consumer 2 — you (post-hoc)"]
+    subgraph C2["Consumer 2: you (post-hoc)"]
         direction TB
         D1["SELECT * WHERE job_id<br/>ORDER BY created_at"] --> D2["full node-by-node trace:<br/>which LO, which section,<br/>which retry, how long"]
         D2 --> D3["<b>this is how M4 gets demoed</b><br/>break a drafter → show the<br/>retried row in the trace"]
@@ -600,12 +603,12 @@ flowchart LR
 
 > **The rule that makes this work:** a node writes its event row in the *same*
 > transaction boundary as its state change. An event log that can disagree with
-> `jobs.status` is worse than no event log — you'd debug the logger instead of the
+> `jobs.status` is worse than no event log. You'd debug the logger instead of the
 > pipeline.
 
 > **Collapse on the pair, not the node.** `cblm_drafter` runs once per LO, and
 > `job_events` carries `lo_id`. Collapsing on `node_name` alone makes LO-2's retry
-> overwrite LO-1's success — the trainer watches rows blink between states for no visible
+> overwrite LO-1's success. The trainer watches rows blink between states for no visible
 > reason. The correct key is `(node_name, lo_id)`, which yields roughly 4 job-level rows
 > (3 parsers + `align_sources`) + 3 rows × 5 LOs (`cblm_drafter`, `apply_house_rules`,
 > `validator`) + 1 (`export`) ≈ **20 rows** for a 5-LO competency. Full UI treatment in

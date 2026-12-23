@@ -1,11 +1,11 @@
-# CBC / Session Plan / CBLM — Domain Rules
+# CBC / Session Plan / CBLM: Domain Rules
 
 Source: practitioner notes from the **Capability Building Program on Competency-Based
 Learning Materials** ("CBLM Caravan"), captured by the project owner.
 
 This is the **domain source of truth** for what the pipeline must produce. Where these
 rules conflict with a locked decision in `PLAN.md`, the rules win and `PLAN.md` gets
-amended — these describe how TESDA documents are actually authored; `PLAN.md` describes
+amended. These describe how TESDA documents are actually authored; `PLAN.md` describes
 one engineer's model of it.
 
 ---
@@ -87,7 +87,7 @@ one engineer's model of it.
 
 ## 2. Derived field mapping (TR → CBC)
 
-**Interpretation of §1 — confirm before implementing.** The TR is the main source; the
+**Interpretation of §1: confirm before implementing.** The TR is the main source; the
 CBC is *derived* from it by this mapping, not authored freely.
 
 | CBC field | Sourced from (TR) | Transform |
@@ -96,11 +96,11 @@ CBC is *derived* from it by this mapping, not authored freely.
 | Topics / Contents | Required Knowledge (a.k.a. Underpinning Knowledge) | Selected for relevance to the Assessment Criteria, then **sorted basic → complex** in progression sequence |
 | Contents (supplementary) | Range of Variables | May become content/topic; rendered *italicized* |
 | Conditions | Resource Implications | If the Resource Implication is broad, narrow it against Range of Variables |
-| Methodologies | — | Must reflect the Assessment Criteria; add blended-delivery methods when delivery is blended; **≥2 methods per topic**; "Lecture" → *active lecture* format |
+| Methodologies | none | Must reflect the Assessment Criteria; add blended-delivery methods when delivery is blended; **≥2 methods per topic**; "Lecture" → *active lecture* format |
 | Assessment Methods | Methods of Assessment (TR) | Must reflect the Assessment Criteria; all training is **portfolio-based output** |
 
 **Critical Aspects of Competency** are stated once for the whole Unit of Competency and
-must be **segregated across all LOs** — each LO takes the aspects that apply to it. This
+must be **segregated across all LOs**. Each LO takes the aspects that apply to it. This
 is a distribution step, not a copy.
 
 **Common competencies appearing inside Core competencies must be removed.**
@@ -110,7 +110,7 @@ is a distribution step, not a copy.
 The Training Regulation states **minimum requirements**. The CBC may add topics beyond
 those in the TR's Required Knowledge, provided each addition **traces to an Assessment
 Criterion (or Learning Criterion)**. This is what makes the node authorship rather than
-a reformat — and it constrains the Validator: it may assert *"every topic traces to an
+a reformat, and it constrains the Validator: it may assert *"every topic traces to an
 assessment criterion"*, but it must **never** assert *"every topic appears in the TR."*
 A topics-⊆-TR check would fail correct output.
 
@@ -121,7 +121,7 @@ A topics-⊆-TR check would fail correct output.
 **SUPERSEDED 2026-08-18, then twice more on 2026-08-22.** The authoring chain is
 `TR → ENHANCED CBC → SESSION PLAN → CBLM`, but this system builds only the last arrow: TR,
 Enhanced CBC, and Session Plan are all supplied/authored by the human, not generated.
-**CBLM is this system's only generated output** — but Session Plan, while never
+**CBLM is this system's only generated output.** Session Plan, while never
 *generated*, is a required **input**: the pipeline parses it (no LLM) to source CBLM's
 topic numbering directly, rather than deriving one.
 
@@ -140,7 +140,7 @@ INPUTS (all three required)     SELECTION            GENERATED
   CBC-generation node and no Session-Plan-generation node exist.
 - After parsing, the user selects a **Unit of Competency**, then **Learning Outcome(s)**,
   from a dropdown built out of the parsed structure.
-- **Session Plan is not generated — it's a trainer-authored artifact, uploaded like TR
+- **Session Plan is not generated. It's a trainer-authored artifact, uploaded like TR
   and CBC.** `parse_session_plan` extracts its topic numbering and content deterministically
   (§9); `draft_cblm` reads that list, it doesn't invent or renumber it.
 
@@ -173,10 +173,10 @@ identically.
 
 ## 6. Template notes
 
-- CBC template in hand is the **old format** — "CBC TM 2 Matrix" / "Module Style Matrix".
+- CBC template in hand is the **old format**: "CBC TM 2 Matrix" / "Module Style Matrix".
 - Range of Variables entries are *italicized* in output.
 - Content scope: specific and accurate to the Range of Variables necessary for that LO,
-  **but not limited to those listed** — may adapt to new technologies.
+  **but not limited to those listed**. It may adapt to new technologies.
 
 ---
 
@@ -186,7 +186,7 @@ identically.
 - [x] ~~Does the pipeline receive an existing CBC, or derive it?~~ **Derives it from the
       TR via an LLM agent node.** Resolved 2026-08-18.
 - [ ] Which TESDA template files back the CBC / Session Plan / CBLM exports?
-- [ ] Rule for "case to case basis" items — which decisions stay with the human?
+- [ ] Rule for "case to case basis" items: which decisions stay with the human?
 
 ---
 
@@ -194,7 +194,7 @@ identically.
 
 Source: `reference/2026-STYLE-SPECIFICATION-MATRIX-CBLM-CARAVAN-2026.pdf`
 (prepared by Gilbert Jon S. Cometa, SVTESDS). This is a **formal, machine-checkable
-spec** — most of it is deterministic template configuration or validator assertions, not
+spec**. Most of it is deterministic template configuration or validator assertions, not
 generation guidance.
 
 ### Document formatting → belongs in the `docxtpl` template, not the LLM
@@ -203,48 +203,48 @@ generation guidance.
 |---|---|
 | Paper size | A4 (210 × 297 mm) |
 | Margins | 1 inch all sides |
-| Font | Arial *or* Bookman Old Style — one family throughout |
-| Body size | 11–12 pt |
-| Heading 1 | 16 pt bold — Learning Outcome titles |
-| Heading 2 | 14 pt bold — Information Sheet, Job Sheet, etc. |
-| Heading 3 | 12 pt bold — sub-sections |
-| Line spacing | 1.15–1.5 |
+| Font | Arial *or* Bookman Old Style, one family throughout |
+| Body size | 11 to 12 pt |
+| Heading 1 | 16 pt bold, Learning Outcome titles |
+| Heading 2 | 14 pt bold, Information Sheet, Job Sheet, etc. |
+| Heading 3 | 12 pt bold, sub-sections |
+| Line spacing | 1.15 to 1.5 |
 | Alignment | Justified |
 | Page number | Bottom centre or bottom right, continuous |
-| Header | Qualification Title, Unit of Competency — every page |
+| Header | Qualification Title, Unit of Competency, on every page |
 | Footer | Version No., Revision Date, Institution |
 | Image width | 5 × 7.6 cm or 7.5 × 10 cm |
 | Image format | PNG preferred (diagrams), JPG (photos) |
 | Diagrams | Vector (SVG/PDF) preferred |
-| Captions | "Figure 1", "Figure 2" — descriptive, below the image |
+| Captions | "Figure 1", "Figure 2": descriptive, below the image |
 
-### Information Sheet — required sections (validator: all present, none empty)
+### Information Sheet: required sections (validator: all present, none empty)
 
 Title (LO number + title) → Learning Objectives → Introduction (importance of the
 competency) → Main Discussion (concepts under headings) → Illustrations → Summary
-(key points) → Self-Check (10–20 questions) → Answer Key (end of module) →
+(key points) → Self-Check (10 to 20 questions) → Answer Key (end of module) →
 References (APA 7th).
 
-### Self-Check / Examination — item counts are checkable
+### Self-Check / Examination: item counts are checkable
 
 | Exam type | Count | Purpose |
 |---|---|---|
-| Multiple Choice | 10–20 | Knowledge recall |
-| True or False | 5–10 | Concept verification |
-| Matching Type | 5–10 | Terminology |
-| Identification | 10 | Technical vocabulary — **not recommended (LOTS)** |
+| Multiple Choice | 10 to 20 | Knowledge recall |
+| True or False | 5 to 10 | Concept verification |
+| Matching Type | 5 to 10 | Terminology |
+| Identification | 10 | Technical vocabulary, **not recommended (LOTS)** |
 | Short Answer | 5 | Application |
-| Essay | 1–2 | Critical thinking |
+| Essay | 1 to 2 | Critical thinking |
 | Case Analysis | optional | Higher-order thinking |
 
 Answer Key format: `Item No. | Correct Answer` (e.g. `1 | A`, `2 | True`, `3 | Cable Tray`).
 
-### Task/Job/Operation Sheet — required fields
+### Task/Job/Operation Sheet: required fields
 
 Title (task name) → Learning Outcome (competency reference) → Objective (expected
 performance) → Time Required → Resources (tools/equipment/materials, based on the task)
 → Safety Requirements (PPE, hazards, precautions) → Procedures (step-by-step) →
-Expected Output (product or service) → Assessment Method — **at least two methods**.
+Expected Output (product or service) → Assessment Method, **at least two methods**.
 
 ### Citation
 
@@ -261,15 +261,15 @@ source.
 
 ---
 
-## 9. Topic numbering — parsed from the Session Plan
+## 9. Topic numbering: parsed from the Session Plan
 
-Session Plan is a required upload (§3), parsed by `parse_session_plan` (no LLM — the
+Session Plan is a required upload (§3), parsed by `parse_session_plan` (no LLM; the
 numbering and topic labels are already literal on the page, so parsing extracts rather
 than interprets). It supplies `TopicRow.number` / `.content` / `.subtopics` to
-`draft_cblm` directly — `draft_cblm` reads this list, it does not build or renumber it.
+`draft_cblm` directly. `draft_cblm` reads this list, it does not build or renumber it.
 `reference/SAMPLE-session-plan.pdf` (OAP NC II, LO1: Establish Nursery, 5 hours) is the
 reference fixture for building and testing that parser, the same role
-*TR — Organic Agriculture Production NC II* plays for `parse_tr` (§1's TR-parsing row in
+*TR, Organic Agriculture Production NC II* plays for `parse_tr` (§1's TR-parsing row in
 `PLAN.md`).
 
 Observed column structure from the sample:
@@ -279,8 +279,8 @@ Observed column structure from the sample:
 
 - **Learning Content** carries the numbered topic (`1.1.1 Seed Selection`) with its
   subtopics beneath it, *italicized* (`Germination testing`, `Physical evaluation of
-  seeds`) — consistent with the Range-of-Variables italics rule.
-- **One row per method**, so a topic with two methods spans two rows — this is how the
+  seeds`), consistent with the Range-of-Variables italics rule.
+- **One row per method**, so a topic with two methods spans two rows. This is how the
   "≥2 methods per topic" rule is realized structurally.
 - Methods observed: `Self-paced/modular learning`, `Active lecture`.
 - **Presentation / Practice / Feedback** are prose cells naming concrete artifacts:
@@ -293,18 +293,18 @@ Observed column structure from the sample:
 - **Time** is per topic (`1 hour`), summing to the LO's total hours (`5 hours`).
 
 **Numbering is load-bearing and cross-referential:** topic `1.1.1` binds Information
-Sheet 1.1.1, Self-Check 1.1.1, and Answer Key 1.1.1 — `parse_session_plan` extracts it,
+Sheet 1.1.1, Self-Check 1.1.1, and Answer Key 1.1.1. `parse_session_plan` extracts it,
 `draft_cblm` reuses it verbatim for every section it drafts under that topic. The sample
 document is internally inconsistent (`Self-Check 1.1-1` vs `Self-Check 1.1.1`);
 **canonical form is `1.1.1`** (dot-separated, matches the Information-Sheet/topic
-binding) — normalized during parsing, deterministically, no LLM judgment involved.
+binding), normalized during parsing, deterministically, no LLM judgment involved.
 
 ### Number of Information Sheets per topic: read from the Session Plan
 
 Per the project owner: how many Information Sheets a topic gets depends on how many
 contents the **trainer** decided on when authoring the Session Plan. Since Session Plan
 is now a required, parsed input (§3) rather than an out-of-band artifact, this is no
-longer a system default to invent — `parse_session_plan` reads however many distinct
+longer a system default to invent. `parse_session_plan` reads however many distinct
 Learning-Content rows exist under a topic, and `draft_cblm` drafts one Information Sheet
-per row it's given. The AI's job is still **not** to decide the count — it's to generate
+per row it's given. The AI's job is still **not** to decide the count. It's to generate
 content matching the Style Specification Matrix for whatever contents are given.

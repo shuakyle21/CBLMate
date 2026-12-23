@@ -1,7 +1,7 @@
 {
-  "_note": "Hand-labeled answer key for M0. Source: reference/TR-Organic-Agriculture-Production.pdf pp. 3, 7-8. Qualification label is a project label, not an official TESDA code. Unit code conflict: page 3 lists 500311104, page 7 header says 500311106. This file uses the page 3 code (the official unit list).",
+  "_note": "Hand-labeled answer key for M0. Source: reference/TR-Organic-Agriculture-Production.pdf pp. 3, 7-8. Qualification label is a project label, not an official TESDA code. Unit code conflict: page 3 lists 500311106, page 7 header says 500311106. This file uses the page 7 unit-page code (500311106), chosen by Shua.",
   "qualification_label": "ORGANIC-AGRICULTURE-PRODUCTION-NCII",
-  "unit_code": "500311104",
+  "unit_code": "500311106",
   "unit_code_conflict": {"page_3": "500311104", "page_7": "500311106"},
   "unit_title": "WORK IN TEAM ENVIRONMENT",
   "unit_pages": [7, 8, 9],
@@ -10,33 +10,33 @@
       "number": 1,
       "title": "Describe team role and scope",
       "performance_criteria": [
-        {"id": "ORGANIC-AGRICULTURE-PRODUCTION-NCII::500311104::E1::PC1.1", "number": "1.1", "text": "The role and objective of the team is identified from available sources of information"},
-        {"id": "ORGANIC-AGRICULTURE-PRODUCTION-NCII::500311104::E1::PC1.2", "number": "1.2", "text": "Team parameters, reporting relationships and responsibilities are identified from team discussions and appropriate external sources"}
+        {"id": "ORGANIC-AGRICULTURE-PRODUCTION-NCII::500311106::E1::PC1.1", "number": "1.1", "text": "The role and objective of the team is identified from available sources of information"},
+        {"id": "ORGANIC-AGRICULTURE-PRODUCTION-NCII::500311106::E1::PC1.2", "number": "1.2", "text": "Team parameters, reporting relationships and responsibilities are identified from team discussions and appropriate external sources"}
       ]
     },
     {
       "number": 2,
       "title": "Identify own role and responsibility within team",
       "performance_criteria": [
-        {"id": "ORGANIC-AGRICULTURE-PRODUCTION-NCII::500311104::E2::PC2.1", "number": "2.1", "text": "Individual role and responsibilities within the team environment are identified"},
-        {"id": "ORGANIC-AGRICULTURE-PRODUCTION-NCII::500311104::E2::PC2.2", "number": "2.2", "text": "Roles and responsibility of other team members are identified and recognized"},
-        {"id": "ORGANIC-AGRICULTURE-PRODUCTION-NCII::500311104::E2::PC2.3", "number": "2.3", "text": "Reporting relationships within team and external to team are identified"}
+        {"id": "ORGANIC-AGRICULTURE-PRODUCTION-NCII::500311106::E2::PC2.1", "number": "2.1", "text": "Individual role and responsibilities within the team environment are identified"},
+        {"id": "ORGANIC-AGRICULTURE-PRODUCTION-NCII::500311106::E2::PC2.2", "number": "2.2", "text": "Roles and responsibility of other team members are identified and recognized"},
+        {"id": "ORGANIC-AGRICULTURE-PRODUCTION-NCII::500311106::E2::PC2.3", "number": "2.3", "text": "Reporting relationships within team and external to team are identified"}
       ]
     },
     {
       "number": 3,
       "title": "Work as a team member",
       "performance_criteria": [
-        {"id": "ORGANIC-AGRICULTURE-PRODUCTION-NCII::500311104::E3::PC3.1", "number": "3.1", "text": "Effective and appropriate forms of communications used and interactions undertaken with team members who contribute to known team activities and objectives"},
-        {"id": "ORGANIC-AGRICULTURE-PRODUCTION-NCII::500311104::E3::PC3.2", "number": "3.2", "text": "Effective and appropriate contributions made to complement team activities and objectives, based on individual skills and competencies and workplace context"},
-        {"id": "ORGANIC-AGRICULTURE-PRODUCTION-NCII::500311104::E3::PC3.3", "number": "3.3", "text": "Observed protocols in reporting using standard operating procedures"},
-        {"id": "ORGANIC-AGRICULTURE-PRODUCTION-NCII::500311104::E3::PC3.4", "number": "3.4", "text": "Contribute to the development of team work plans based on an understanding of team's role and objectives and individual competencies of the members."}
+        {"id": "ORGANIC-AGRICULTURE-PRODUCTION-NCII::500311106::E3::PC3.1", "number": "3.1", "text": "Effective and appropriate forms of communications used and interactions undertaken with team members who contribute to known team activities and objectives"},
+        {"id": "ORGANIC-AGRICULTURE-PRODUCTION-NCII::500311106::E3::PC3.2", "number": "3.2", "text": "Effective and appropriate contributions made to complement team activities and objectives, based on individual skills and competencies and workplace context"},
+        {"id": "ORGANIC-AGRICULTURE-PRODUCTION-NCII::500311106::E3::PC3.3", "number": "3.3", "text": "Observed protocols in reporting using standard operating procedures"},
+        {"id": "ORGANIC-AGRICULTURE-PRODUCTION-NCII::500311106::E3::PC3.4", "number": "3.4", "text": "Contribute to the development of team work plans based on an understanding of team's role and objectives and individual competencies of the members."}
       ]
     }
   ],
   "range_terms": [
-    {"text": "role and objective of the team", "page": 8, "linked_to": ["ORGANIC-AGRICULTURE-PRODUCTION-NCII::500311104::E1::PC1.1"]},
-    {"text": "sources of information", "page": 8, "linked_to": ["ORGANIC-AGRICULTURE-PRODUCTION-NCII::500311104::E1::PC1.1"]},
-    {"text": "workplace context", "page": 8, "linked_to": ["ORGANIC-AGRICULTURE-PRODUCTION-NCII::500311104::E3::PC3.2"]}
+    {"text": "role and objective of the team", "page": 8, "linked_to": ["ORGANIC-AGRICULTURE-PRODUCTION-NCII::500311106::E1::PC1.1"]},
+    {"text": "sources of information", "page": 8, "linked_to": ["ORGANIC-AGRICULTURE-PRODUCTION-NCII::500311106::E1::PC1.1"]},
+    {"text": "workplace context", "page": 8, "linked_to": ["ORGANIC-AGRICULTURE-PRODUCTION-NCII::500311106::E3::PC3.2"]}
   ]
 }

@@ -7,7 +7,7 @@ Companion to `USECASE_DIAGRAM.md` (who does what), `TECHNICAL_DIAGRAMS.md` (how 
 pipeline runs), and `cblm-developer-ui/DESIGN.md` (what the screens look like).
 
 **One actor.** A TESDA trainer working toward TM I/II. No admin, no reviewer, no second
-role — every flow below is one person at one desk.
+role. Every flow below is one person at one desk.
 
 ---
 
@@ -70,22 +70,22 @@ over budget returns to Selection. Neither is a dead end, and neither costs a *ge
 
 ## 2. Where a trainer gets blocked, and what it costs
 
-Four blocking points. **Two of them are free** — they happen before any job is enqueued,
+Four blocking points. **Two of them are free**: they happen before any job is enqueued,
 so a blocked trainer has spent nothing. The other two sit behind a job that has already run.
 
 | # | Block | When | Cost | Recovery |
 |---|---|---|---|---|
 | 1 | **Scanned PDF / wrong format** | inside the upload request | free | Choose another file; the file is not kept |
 | 2 | **Missing TR, CBC, or Session Plan** | on the Sources screen | free | Add the missing source |
-| 3 | **Over budget** | on Review + Select, pre-resume | **parse already spent** — `parse_tr` uses an LLM to structure the TR | Smaller LO scope |
+| 3 | **Over budget** | on Review + Select, pre-resume | **parse already spent**, since `parse_tr` uses an LLM to structure the TR | Smaller LO scope |
 | 4 | **Run failed** | mid-pipeline | **spent** | Re-run, or change sources first |
 
 #4 is the only one the trainer cannot see coming. #3 exists because Selection sits after
-the parse step — the UC/LO dropdowns are populated from `parsed_structure`, so all three
+the parse step. The UC/LO dropdowns are populated from `parsed_structure`, so all three
 sources must be parsed and joined before there is anything to pick. That is a deliberate
 trade: a cheap parse buys a review-and-select screen that cannot offer a unit the sources
 don't contain. Unlike the old design, this is now one job's single interrupt, not a
-boundary between two independently-triggered jobs — see `ARCHITECTURE.md` §3 for why that
+boundary between two independently-triggered jobs. See `ARCHITECTURE.md` §3 for why that
 distinction is kept even though it costs slightly more machinery.
 
 ```mermaid
@@ -112,22 +112,22 @@ tagged as TR hits `pdfplumber` and yields nothing. That is why the Add Source mo
 role explicit and editable before the file is committed.
 
 **There is no Reference role in the MVP.** Exemplar retrieval was cut along with the vector
-store (`PLAN.md` §1, Grounding + Vector store rows) — style now comes deterministically from
+store (`PLAN.md` §1, Grounding + Vector store rows). Style now comes deterministically from
 the 2026 Style Specification Matrix, not from a corpus. Three uploads exist (TR, CBC,
-Session Plan — REVISED 2026-08-22, was two), all required, none generated.
+Session Plan (REVISED 2026-08-22, was two), all required, none generated.
 
 ---
 
 ## 3. The partial-failure flow
 
-The normal completion, not the exception — and the one place the design deliberately
+The normal completion, not the exception, and the one place the design deliberately
 refuses to give the trainer what they want.
 
 ```mermaid
 flowchart TD
     DONE["Run finishes<br/><code>jobs.status = done</code>"] --> DERIVE{"Any document<br/><code>failed_after_retries</code>?"}
     DERIVE -->|no| GREEN["Green banner<br/>All N documents generated"]
-    DERIVE -->|yes| AMBER["<b>Amber banner</b><br/>Completed with gaps — 18 of 20<br/>+ one line per gap"]
+    DERIVE -->|yes| AMBER["<b>Amber banner</b><br/>Completed with gaps. 18 of 20<br/>+ one line per gap"]
 
     GREEN --> D1["Download all"]
     AMBER --> D2["Download the 18 that worked"]
@@ -154,12 +154,12 @@ flowchart TD
 ```
 
 **The refusal is the design.** There is no per-document retry endpoint, so a per-row retry
-button could only ever restart the whole run — its label would be a lie regardless of
+button could only ever restart the whole run. Its label would be a lie regardless of
 wording. The interface says so in the re-run confirmation instead of pretending.
 
 **The banner is derived from the documents list, never from `jobs.status`.** A run is `done`
 whether it produced 20 of 20 or 18 of 20. Deriving the banner from status alone would show
-green over a gap, and the trainer would discover it in Word days later — after submitting.
+green over a gap, and the trainer would discover it in Word days later, after submitting.
 
 ---
 
@@ -175,7 +175,7 @@ flowchart LR
     CFG --> PICK{"What changed?"}
     PICK -->|"next unit of competency"| G1["Generate CBLM for LO set 2"]
     PICK -->|"different LO(s), same unit"| G2["Generate CBLM for the new LO set"]
-    PICK -->|"nothing — just retrieving"| DOCS["Results → download"]
+    PICK -->|"nothing, just retrieving"| DOCS["Results → download"]
     G1 --> RUN["Run"]
     G2 --> RUN
     RUN --> DOCS
@@ -188,9 +188,9 @@ flowchart LR
 ```
 
 **The most common repeat path is picking a different LO set and generating CBLM directly**
-— there is no longer a Session-Plan-then-CBLM two-phase order to plan around (Session Plan
+There is no longer a Session-Plan-then-CBLM two-phase order to plan around (Session Plan
 is a fixed upload, not a generated intermediate). This also removed the old "5 calls,
-review, then 20" pacing rationale for that ordering — see `PLAN.md` §1 Session Plan row for
+review, then 20" pacing rationale for that ordering. See `PLAN.md` §1 Session Plan row for
 why.
 
 ---
@@ -203,13 +203,13 @@ Things that only become visible once the flows are laid side by side.
 Results must have a real empty state, not a blank screen. Covered.
 
 **Selection is unreachable without all three sources parsed, but Run and Results are not.**
-A trainer can navigate to a previous run's results at any time. That is correct — results
+A trainer can navigate to a previous run's results at any time. That is correct. Results
 are durable, Selection is a decision that needs parsed inputs.
 
 **Review is a halt, not a block.** `awaiting_review` is the one state where the pipeline is
 healthy and still will not advance: `draft_cblm` runs only after `POST /jobs/{id}/resume`.
 It costs nothing to sit there, but the run is not finished and the trainer is the only thing
-that can move it. It needs a screen for exactly that reason — and it is now the pipeline's
+that can move it. It needs a screen for exactly that reason, and it is now the pipeline's
 *only* halt, reviewing the TR↔CBC↔Session-Plan alignment rather than an editable Session
 Plan draft (there's nothing left to edit; Session Plan is a fixed upload).
 
@@ -217,7 +217,7 @@ Plan draft (there's nothing left to edit; Session Plan is a fixed upload).
 action anywhere in these flows. Worth keeping that way.
 
 **The only irreversible spend is Generate.** Every other control is free and reversible.
-That is why cost is shown on the button itself — `Generate 20 CBLM` — rather than in a
+That is why cost is shown on the button itself (`Generate 20 CBLM`) rather than in a
 tooltip.
 
 ### Open flow questions
@@ -229,4 +229,4 @@ tooltip.
   built from the old curriculum. Nothing currently marks them stale.
 - **Is there a flow for a unit with no CBC module?** Today it is disabled in the selector.
   There is no path that lets a trainer proceed with TR-only for that unit, and that is
-  probably right — but it is a decision, not an oversight.
+  probably right, but it is a decision, not an oversight.

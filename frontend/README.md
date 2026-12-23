@@ -8,16 +8,16 @@ cd frontend && npm run dev
 ```
 
 **Every screen renders from `src/lib/mock.ts`.** There are no API calls, because there is
-no API yet — `BUILD_CHECKLIST.md` §1 (data model) and §3 (parsers) are both unchecked. The
+no API yet. `BUILD_CHECKLIST.md` §1 (data model) and §3 (parsers) are both unchecked. The
 mock shapes mirror `PLAN.md` §2's `PipelineState`, so wiring real endpoints should be a
 data-source change rather than a rewrite.
 
-Note this inverts the checklist's stated order ("Backend first. UI last." — UI is §7).
+Note this inverts the checklist's stated order ("Backend first. UI last."; UI is §7).
 
 ## Component library: Radix Primitives (and why not Tremor)
 
 Interactive behaviour comes from [Radix Primitives](https://www.radix-ui.com/primitives)
-— `Dialog`, `Select`, `RadioGroup`, `ToggleGroup`. Radix is **unstyled**, so `tokens.css`
+(`Dialog`, `Select`, `RadioGroup`, `ToggleGroup`). Radix is **unstyled**, so `tokens.css`
 remains the sole source of visual truth; every Radix node here carries a design-system
 class or a `var(--*)` value.
 
@@ -35,11 +35,11 @@ before and passing after:
 
 Note the opener must live inside `Dialog.Root` as a `Dialog.Trigger`. A controlled
 `open` prop with the button outside gives Radix no trigger to hand focus back to, and
-focus restore silently fails — measured, not assumed.
+focus restore silently fails. This was measured, not assumed.
 
 ### Tremor was evaluated and rejected
 
-Not on compatibility — current Tremor requires Tailwind v4+ and React 18.2+, and this app
+Not on compatibility. Current Tremor requires Tailwind v4+ and React 18.2+, and this app
 is on Tailwind v4 / React 19, so it would install. (Only the legacy `@tremor/react` npm
 package is a problem: it pins `react: ^18.0.0` and last published 2025-01-13.)
 
@@ -55,7 +55,7 @@ It was rejected on fit:
    system encodes deliberate constraints (teal and purple absent, 12px radius ceiling, and
    the AA rules in the token comments).
 
-If a chart ever appears — a run-history or cost view — Tremor's chart components can be
+If a chart ever appears (a run-history or cost view), Tremor's chart components can be
 dropped into that one screen without adopting it as the frontend framework.
 
 ## Design tokens
@@ -64,11 +64,11 @@ dropped into that one screen without adopting it as the frontend framework.
 PORTING NOTE: the token block was already authored in Tailwind v4 CSS-first format, so
 `:root {` became `@theme {` and nothing inside it changed. The component classes below
 `@theme` (`.badge`, `.row`, `.btn`, `.callout`, `.drop`, `.modal`, …) are kept as a plain
-stylesheet rather than rewritten as utilities — their comments carry accessibility
+stylesheet rather than rewritten as utilities. Their comments carry accessibility
 constraints that are part of the design system's contract:
 
 - `--color-text-muted` fails AA and is for redundant text only.
-- The missing-document state uses `text-secondary`, never `muted` — it is the only
+- The missing-document state uses `text-secondary`, never `muted`. It is the only
   explanation of what went wrong.
 - `amber-lt` and `red-lt` are near-identical fills, so the icon and label carry
   retried-vs-failed, never the background.
@@ -77,12 +77,12 @@ constraints that are part of the design system's contract:
 
 | Route | Figma node |
 |---|---|
-| `/` | 1:429 + 1:380 (merged — same screen) |
+| `/` | 1:429 + 1:380 (merged, same screen) |
 | `/projects/[id]/sources` | 13:231 |
 | Add Source modal | 23:66 (all three states) |
-| `/projects/[id]/select` | — none |
+| `/projects/[id]/select` | none |
 | `/projects/[id]/run` | 11:51 |
-| `/projects/[id]/run/review` | — none |
+| `/projects/[id]/run/review` | none |
 | `/projects/[id]/results` | 12:51 |
 
 Node 1:195 is the html.to.design import of the standalone prototype, labelled
@@ -96,15 +96,15 @@ the authority; each deviation is also commented at its call site.
 1. **No Retriever step** in Run Progress. The design shows `Retriever succeeded 2s`.
    Retrieval was cut (`PLAN.md` §1, Vector store / RAG), so that row reported on a node the
    graph never runs.
-2. **No Reference role** in the Add Source modal. Same reason — a Reference upload would be
+2. **No Reference role** in the Add Source modal. Same reason: a Reference upload would be
    indexed into a corpus nothing reads. Two roles remain: TR and CBC.
-3. **CBC is `.docx`, not `.pdf`.** The design lists `CBC — ….pdf`. It is parsed by
+3. **CBC is `.docx`, not `.pdf`.** The design lists `CBC….pdf`. It is parsed by
    `python-docx`, which cannot read a PDF (`BUILD_CHECKLIST.md` §3).
 4. **Selection is a new screen.** `PLAN.md` §2 makes this a hard job boundary: `kind=parse`
    ends, the trainer picks a unit of competency and LOs from `parsed_structure`, and only
    then does `kind=generate` start. The design ran both as one job.
 5. **The document-type picker and run-budget meter moved** from Sources to Selection. They
-   size the generate job, which does not exist while the trainer is still on Sources — and
+   size the generate job, which does not exist while the trainer is still on Sources, and
    the picker is fed by `GET /projects/{id}/structure`, which cannot answer before parsing.
 6. **Review is a new screen.** `jobs.status = awaiting_review`, resumed by
    `POST /jobs/{id}/resume`. A state the pipeline cannot advance through without a human
@@ -117,7 +117,7 @@ the authority; each deviation is also commented at its call site.
 and `LOState.session_plan_approved` is a plain bool. `BUILD_CHECKLIST.md` §7 repeats
 "review/edit".
 
-Review is therefore **read-only plus approve** — the minimum the pipeline actually
+Review is therefore **read-only plus approve**, the minimum the pipeline actually
 requires. A 7-column matrix editor would breach the locked minimal-frontend scope. If the
 editor is genuinely wanted, that is a scope decision to make explicitly.
 
@@ -127,17 +127,17 @@ Screens key off `project.outcome`, so the states are reachable rather than decor
 
 | Project | Outcome | Sources | Results |
 |---|---|---|---|
-| `css-2`, `fpr-2`, `smaw-2` | `none` | blocked — both sources missing | empty state |
+| `css-2`, `fpr-2`, `smaw-2` | `none` | blocked, both sources missing | empty state |
 | `oap-2`, `bpp-2`, `drs-2` | `complete` | both attached | all documents OK |
 | `hsk-2`, `coo-2` | `partial` | both attached | completed-with-gaps banner |
-| `eim-2`, `acp-2` | `failed` | both attached | "run failed — nothing generated" |
+| `eim-2`, `acp-2` | `failed` | both attached | "run failed, nothing generated" |
 
 On `/select`, choosing **CBLM** (20 calls) against the 15-call budget triggers the
 over-budget rejection: the Generate button disables and no job is enqueued.
 
-`src/lib/run-state.tsx` holds the one piece of cross-screen state — whether the Session
+`src/lib/run-state.tsx` holds the one piece of cross-screen state: whether the Session
 Plan is approved. Approving on `/run/review` releases the halt on `/run` (the Review row
-flips to `approved — job resumed` and CBLM Sections starts). It is in-memory, so a page
+flips to `approved, job resumed` and CBLM Sections starts). It is in-memory, so a page
 reload returns to the paused state. In the wired version this is server state:
 `POST /jobs/{id}/resume`, with both screens reading `jobs.status`.
 
@@ -164,7 +164,7 @@ Audited with `impeccable audit` (technical) and Emil Kowalski's design-engineeri
 **Fixed:**
 
 - **Mobile navigation was completely unreachable.** Flex shrink crushed the nav to
-  `width: 0` below ~760px — all five tabs in the DOM, none visible. It now drops to its
+  `width: 0` below ~760px, with all five tabs in the DOM and none visible. It now drops to its
   own row. Regression from an earlier header fix.
 - **Rows clipped wrapped text.** `.row`/`.doc` used fixed `height`; a wrapped label was cut
   mid-glyph. Now `min-height`.
@@ -179,17 +179,17 @@ Audited with `impeccable audit` (technical) and Emil Kowalski's design-engineeri
 
 **Accepted, not fixed:**
 
-- `transition: width` on `.bar__fill` — the detector flags layout animation, correctly in
+- `transition: width` on `.bar__fill`: the detector flags layout animation, correctly in
   general. Kept because `scaleX` distorts the pill end-caps, and this is one 6px element
   updating a handful of times per run, not a loop.
 - `--ease-spring` is still *declared* in the token block (now unreferenced). Removing it
   here would diverge this port from `ui_kits/cbc/tokens.css`, which is the source of truth
-  — **delete it there and re-port** rather than editing only this copy.
+  **Delete it there and re-port** rather than editing only this copy.
 
 **Not fixed, needs a decision:** no page has an `<h1>`. The app title in the header is a
 `div` and every page starts at `<h2>`.
 
-**Clean:** zero contrast failures across the palette — the AA discipline in `tokens.css`
+**Clean:** zero contrast failures across the palette. The AA discipline in `tokens.css`
 holds under measurement.
 
 ## Typography
@@ -213,7 +213,7 @@ Families: `IBM Plex Sans` (UI) and `IBM Plex Mono` (codes, counts, IDs, verbatim
 both via `next/font`. Weights in use: 400 / 500 / 600 only.
 
 **Mono is semantic, not decorative.** It marks machine-generated or machine-checked values
-— qualification codes, LO ids, job ids, durations, call counts, verbatim exceptions. Do not
+(qualification codes, LO ids, job ids, durations, call counts, verbatim exceptions). Do not
 use it for emphasis.
 
 ### Where this scale diverges from generic guidance
@@ -223,7 +223,7 @@ density choice for a desk tool, inherited from CAMS, and it is **not** a WCAG vi
 WCAG sets no minimum font size, and 1.4.12 Text Spacing asks that content *survive* a user
 forcing 1.5, not that it ship at 1.5.
 
-Tested rather than assumed — applying the full 1.4.12 override set (`line-height: 1.5`,
+Tested rather than assumed. Applying the full 1.4.12 override set (`line-height: 1.5`,
 `letter-spacing: 0.12em`, `word-spacing: 0.16em`, `2em` paragraph spacing): **no horizontal
 scroll, zero clipped components, page reflows correctly.** Passes. The `min-height` change
 on `.row` / `.doc` is part of why.
@@ -234,7 +234,7 @@ CAMS parent, not to this port.
 ### Measure (line length)
 
 Body prose ran to ~92 characters per line in the 888px column. Capped at `62ch` on `.sub`,
-`.modal__p`, callout text, and `.measure-end`. Rows, tables, and badges are excluded — they
+`.modal__p`, callout text, and `.measure-end`. Rows, tables, and badges are excluded. They
 are scan targets, not reading text.
 
 `ch` is the width of the "0" glyph, wider than average lowercase, so the unit does not map
@@ -260,5 +260,5 @@ new row actually appears in the list, as the kit's note requires. Real persisten
 
 **Slug gotcha, fixed:** ids are derived from the title and truncated to 24 characters. The
 first version trimmed hyphens *before* slicing, so a cut landing on a hyphen left a trailing
-one — "Automotive Servicing NC I" became `automotive-servicing-nc-`, which then failed to
+one. "Automotive Servicing NC I" became `automotive-servicing-nc-`, which then failed to
 resolve as a route param and silently rendered a different project. Slice first, trim after.

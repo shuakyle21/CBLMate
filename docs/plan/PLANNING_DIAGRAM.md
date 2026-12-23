@@ -1,17 +1,17 @@
-# tesda-cbc-agent — Planning Diagram
+# tesda-cbc-agent: Planning Diagram
 
 Companion to `PLAN.md` / `SYSTEM_DESIGN.md`. Visualizes the milestone sequence
-(M0–M6) and the minimum-submittable-artifact cutoff.
+(M0 to M6) and the minimum-submittable-artifact cutoff.
 
 ```mermaid
 flowchart TD
-    M0["M0 — Structured-output smoke test\nPydantic schema × ~10 runs vs free model\n≥9/10 clean? proceed : add fallback"]
-    M1["M1 — Parser working\nTR PDF → pdfplumber extract_tables\n→ validated CompetencyData JSON"]
-    M2["M2 — Retriever working\nsection type + LO → exemplar chunks (pgvector)"]
-    M3["M3 — Drafters + CBC formatter\nfull graph run → PipelineState\n(no validation/retry yet)"]
-    M4["M4 — Validator + retry edge\nbroken draft → caught → retried\n(capstone centerpiece demo)"]
-    M5["M5 — Export working\n.docx via docxtpl, real TESDA templates"]
-    M6["M6 — Minimal UI + RQ/Redis wiring\nupload → job → progress → download"]
+    M0["M0: Structured-output smoke test\nPydantic schema × ~10 runs vs free model\n≥9/10 clean? proceed : add fallback"]
+    M1["M1: Parser working\nTR PDF → pdfplumber extract_tables\n→ validated CompetencyData JSON"]
+    M2["M2: Retriever working\nsection type + LO → exemplar chunks (pgvector)"]
+    M3["M3: Drafters + CBC formatter\nfull graph run → PipelineState\n(no validation/retry yet)"]
+    M4["M4: Validator + retry edge\nbroken draft → caught → retried\n(capstone centerpiece demo)"]
+    M5["M5: Export working\n.docx via docxtpl, real TESDA templates"]
+    M6["M6: Minimal UI + Inngest wiring\nupload → job → progress → download"]
 
     M0 --> M1 --> M2 --> M3 --> M4 --> M5 --> M6
 

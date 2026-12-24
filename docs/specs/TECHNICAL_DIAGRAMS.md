@@ -89,7 +89,7 @@ sequenceDiagram
     participant API as FastAPI
     participant R as Inngest
     participant W as Inngest function<br/>(LangGraph)
-    participant LLM as Groq/OpenRouter
+    participant LLM as OpenAI-compatible LLM
     participant DB as Supabase<br/>(PG + Storage)
 
     T->>UI: select TR PDF, CBC .docx, Session Plan PDF
@@ -317,8 +317,8 @@ stateDiagram-v2
     note right of failed
         No auto-retry of the whole job:
         nodes have side effects (Storage
-        writes) and re-running wastes
-        free-tier rate-limit budget.
+        writes) and re-running pays
+        for every LLM call again.
         Trainer re-triggers manually.
     end note
 ```
@@ -493,20 +493,20 @@ flowchart TD
 > **Dependency note:** `pdfplumber` only. Pure Python, no system deps, no ML stack.
 > MarkItDown and PyMuPDF were considered and dropped: MarkItDown wraps flat pypdf
 > extraction (the rejected branch above), and Docling's layout model breaks the
-> free-tier / no-GPU constraint in `SYSTEM_DESIGN.md` §1.
+> no-GPU constraint in `SYSTEM_DESIGN.md` §1.
 
 ---
 
 ## 8. Rate-limit budget: pacing the fan-out
 
-Source: `PLAN.md` §1 (free-tier LLM), diagram 1 (`fan-out per LO, paced for rate limits`).
+Source: `PLAN.md` §1 (LLM provider rate limits), diagram 1 (`fan-out per LO, paced for rate limits`).
 
 Diagram 5 Layer 1 handles *one call* that fails. This diagram handles the different
 problem: **the whole job is a burst.** One competency with 5 LOs is 1 TR-parse call +
 (5 LOs × ~2 retrieval queries, if the insurance path is ever enabled) + 20 CBLM section
 drafts ≈ **30 LLM calls** (`SYSTEM_DESIGN.md` §6, down from ~35 before Session Plan
 generation was cut), plus a retry allowance of up to 2 per drafted section (40 more in
-the worst case). Fired concurrently on a free tier, that trips the per-minute limit and
+the worst case). Fired concurrently, that trips the per-minute limit and
 every call hits Layer 1 backoff simultaneously, turning a rate-limit problem into a
 thundering-herd problem.
 
@@ -627,5 +627,5 @@ flowchart LR
 | 5 | Failure layers | flowchart | Which retry mechanism handles which kind of failure? |
 | 6 | Retrieval (superseded design) | flowchart | Why is retrieval insurance-only, not the grounding source? |
 | 7 | Parser internals | flowchart | Why table extraction rather than flat text? |
-| 8 | Rate-limit budget | flowchart | How does a ~30-call job avoid tripping the free tier? |
+| 8 | Rate-limit budget | flowchart | How does a ~30-call job avoid tripping the provider's rate limit? |
 | 9 | Observability | flowchart | Where does the progress bar and the M4 demo trace come from? |

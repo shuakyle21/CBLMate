@@ -137,13 +137,14 @@ started/succeeded/failed/retried) while the job runs.
 
 ## 6. Non-functional requirements
 
-- **Cost:** $0 API spend. Free-tier LLM, embeddings, and vector store only.
+- **Cost:** keep LLM spend low. The LLM is a paid OpenAI-compatible API; Supabase is the only
+  free-tier service. No embeddings or vector store in the MVP.
 - **Reliability:** never silently emit malformed output; partial success over
   all-or-nothing; every external call wrapped in bounded exponential backoff.
 - **Observability:** every node transition inspectable mid-run. This is a hard
   requirement. It is the capstone's evidence that the orchestration is real.
 - **Latency:** a full competency run completing in low single-digit minutes is fine. Runs
-  must be *paced* against free-tier rate limits (~30 req/min), not fanned out at once.
+  must be *paced* against the provider's rate limits, not fanned out at once.
 - **Availability:** none beyond local dev. Single Inngest server, single Supabase project, single
   Pinecone index, a deliberate, documented gap.
 
@@ -189,8 +190,8 @@ artifact. M7 (the minimal Nuxt UI) is additive.
 
 | Risk | Mitigation |
 |---|---|
-| Free-tier models unreliable at strict structured output | M0 smoke test before the graph is built; fallback is a stronger model on Drafter/Validator only, or lean on the retry edge |
-| Free-tier rate limits throttle a ~30-call run | Pace/stagger drafter calls; measure during M0 |
+| The chosen model is unreliable at strict structured output | M0 smoke test before the graph is built; fallback is a stronger model on Drafter/Validator only, or lean on the retry edge |
+| Provider rate limits throttle a ~30-call run | Pace/stagger drafter calls; measure during M0 |
 | Unbounded timeline → scope drift | Milestones are independently demo-able; M6 is the declared floor |
 | Silent parse misattribution (TR criteria, or Session Plan numbering) | Table-aware extraction is locked for all three sources; M1's demo is specifically about criteria attribution and the three-way join |
 | ~~Exemplars that quote their source TR inline leak facts anyway~~ | **Superseded.** Grounding is TR-traceability, not exemplar RAG (see §4); retrieval is insurance-only, not on the critical path |
@@ -202,6 +203,6 @@ Carried from `CBC_DOMAIN_RULES.md` §7 and `PLAN.md` §5. Resolve during build:
 - Which TESDA template `.docx` file(s) back the CBLM export (one combined template vs.
   one per section type)?
 - Which "case to case basis" decisions stay with the human?
-- Exact free model per node (settled by M0).
+- Exact model per node (settled by M0).
 - Confirm the Session Plan upload format assumption (PDF) against a second real sample,
   not just `reference/SAMPLE-session-plan.pdf` (`PLAN.md` §1 Input row).

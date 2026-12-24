@@ -5,7 +5,7 @@ Companion to `PLAN.md` / `SYSTEM_DESIGN.md`. Visualizes the milestone sequence
 > View/edit in todiagram: https://todiagram.com/editor?doc=651c0b68712ea3ce0671d372
 ```mermaid
 flowchart TD
-    M0["M0: Structured-output smoke test\nPydantic schema × ~10 runs vs free model\n≥9/10 clean? proceed : add fallback"]
+    M0["M0: Structured-output smoke test\nPydantic schema × ~10 runs vs chosen model\n≥9/10 clean? proceed : add fallback"]
     M1["M1: Parser working\nTR PDF → pdfplumber extract_tables\n→ validated CompetencyData JSON"]
     M2["M2: Grounding working\ntraceability asserted: CBC criterion → TR criterion\nFewShotRetriever (RetrieverProtocol default, no pgvector)"]
     M3["M3: CBLM drafters\nfull graph run → PipelineState\n(no validation/retry yet)"]

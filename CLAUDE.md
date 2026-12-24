@@ -189,7 +189,9 @@ of sync with the code.**
   with a few-shot default; a Pinecone adapter is kept as insurance in case the capstone
   rubric names RAG. LLM: an OpenAI-compatible API, set by
   `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` (since 2026-12-24; the model is not named in
-  the docs for now). Database and storage stay on Supabase (confirmed 2026-12-24).
+  the docs for now). The LLM is a paid API, not a free tier, so
+  every call costs money. Database and storage stay on Supabase, the only free-tier service
+  (confirmed 2026-12-24).
 - Orchestration: LangGraph, explicit state + conditional branching. This *is* the
   graded artifact, so don't collapse it into a simpler chain.
 - Execution: Inngest background functions, not synchronous request/response. Since
@@ -212,7 +214,7 @@ of sync with the code.**
 - No fixed deadline, but the plan explicitly treats scope creep as the top risk.
   don't gold-plate beyond what `docs/todos/BUILD_CHECKLIST.md` calls for at the current
   milestone.
-- LLM call pacing against the free-tier rate limit is a graph-topology decision
+- LLM call pacing against the provider's rate limit is a graph-topology decision
   (`docs/todos/BUILD_CHECKLIST.md` §5), not a tuning knob to add later.
 - When a doc under `docs/` changes in a way that shifts scope, architecture, or status
   (a locked decision flips, a milestone completes, a new spec doc is added), update

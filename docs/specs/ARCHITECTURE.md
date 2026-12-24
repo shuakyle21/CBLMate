@@ -177,14 +177,15 @@ Three layers, deliberately not conflated (detail in `SYSTEM_DESIGN.md` §5):
    going**. Partial success beats fail-fast: one bad LO must not zero out four good ones.
    The job ends `done` with a partial-failure summary unless *everything* failed.
 3. **Job-level failure**: status `failed`, error surfaced verbatim. **No automatic
-   whole-job retry.** Nodes have side effects (Storage writes) and blind re-runs burn
-   free-tier rate-limit budget. The user re-triggers manually.
+   whole-job retry.** Nodes have side effects (Storage writes) and blind re-runs pay for
+   every LLM call again. The user re-triggers manually.
 
 ## 7. Constraints that shape the design
 
-- **$0 API spend.** Every model, embedding, and vector-store choice is free-tier. The
-  real ceiling is not throughput but **rate limits** (~30 req/min): a ~30-call run must
-  be paced, not fanned out.
+- **Low LLM spend.** The LLM is a paid OpenAI-compatible API; Supabase is the only
+  free-tier service, and there are no embeddings or vector store in the MVP. Every call
+  costs money, and the provider still has **rate limits**: a ~30-call run must be paced,
+  not fanned out.
 - **No GPU, no local models.** Rules out layout-model parsers like Docling.
 - **No OCR.** TRs are digitally-typed; the text layer carries OCR-era spacing damage
   (`"Pre pared"`), which the whitespace-repair pass exists to fix before that damage gets
@@ -222,5 +223,5 @@ In the order they'd be reintroduced (`SYSTEM_DESIGN.md` §8):
 3. Full-qualification runs chunked into per-competency sub-jobs. At ~4× the calls, rate
    limits become the dominant design constraint.
 4. Job checkpoint/resume, if manual re-triggering proves costly.
-5. A paid tier for Drafter/Validator nodes only, if M0 shows the free model unreliable.
+5. A stronger model for Drafter/Validator nodes only, if M0 shows the chosen model unreliable.
 6. LangSmith tracing. Near-zero code change, useful visual run traces for the writeup.

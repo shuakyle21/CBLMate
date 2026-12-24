@@ -5,7 +5,7 @@ Companion to `PLAN.md` / `SYSTEM_DESIGN.md`. Visualizes the milestone sequence
 
 ```mermaid
 flowchart TD
-    M0["M0: Structured-output smoke test\nPydantic schema × ~10 runs vs free model\n≥9/10 clean? proceed : add fallback"]
+    M0["M0: Structured-output smoke test\nPydantic schema × ~10 runs vs chosen model\n≥9/10 clean? proceed : add fallback"]
     M1["M1: Parser working\nTR PDF → pdfplumber extract_tables\n→ validated CompetencyData JSON"]
     M2["M2: Retriever working\nsection type + LO → exemplar chunks (pgvector)"]
     M3["M3: Drafters + CBC formatter\nfull graph run → PipelineState\n(no validation/retry yet)"]

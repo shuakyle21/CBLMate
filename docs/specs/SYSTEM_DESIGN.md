@@ -37,7 +37,8 @@ grilling session, it's marked **(assumption)**. Flag it if you'd choose differen
 - Persist multiple document-sets ("projects") even though MVP is single-user.
 
 ### Non-functional
-- **Cost:** $0 API spend for MVP. Free-tier LLM and embeddings only.
+- **Cost:** low LLM spend. The LLM is a paid OpenAI-compatible API, so every call costs
+  money; Supabase is the only free-tier service. No embeddings in the MVP.
 - **Reliability:** the agent graph must not silently produce malformed output, and a
   single bad LO/section must not sink the entire run (partial success, not all-or-nothing).
 - **Observability:** every node transition is inspectable, mid-run. This is also the
@@ -315,7 +316,7 @@ There are three separate retry and failure layers. Don't conflate them.
    retries on a transient error, uncaught exception). Job status → `failed`, error
    surfaced verbatim in `jobs.error`. **Do not auto-retry the whole job.** Nodes have
    side effects (Storage writes, corpus reads) and re-running from scratch on a partial
-   failure wastes free-tier rate-limit budget. **(assumption, revisit if it becomes
+   failure pays for every LLM call again. **(assumption, revisit if it becomes
    annoying):** user re-triggers manually via a new `POST /generate` call; add
    checkpoint/resume only if manual re-runs prove costly in practice.
 
@@ -347,8 +348,7 @@ queries) + (5 LOs × 4 CBLM drafts) ≈ **~30 LLM calls per run**, single user, 
 zero concurrency. (Down from the earlier two-output design's ~35. Cutting Session Plan
 *generation* removes 5 drafter calls, a modest saving since CBLM's 4-sections-per-topic
 drafting was always the dominant cost, not Session Plan.) The real constraint isn't
-throughput, it's the LLM provider's **rate limits** (free tiers are
-commonly around 30 req/min, depending on model). Milestone 0's smoke test
+throughput, it's the LLM provider's **rate limits** and per-call cost. Milestone 0's smoke test
 should also note observed rate-limit behavior, since a ~30-call run may need pacing
 (stagger Drafter calls, don't fan them all out at once).
 
@@ -365,7 +365,7 @@ should also note observed rate-limit behavior, since a ~30-call run may need pac
   query in §3 needs a `user_id` scope added.
 - **Full-qualification scope (all competencies, not one):** the milestone structure in
   `PLAN.md` treats this as a config change once the single-competency loop is proven.
-  but at that volume (~4× the calls above), free-tier rate limits stop being a minor
+  but at that volume (~4× the calls above), rate limits and cost stop being a minor
   pacing concern and become the dominant design constraint; likely needs chunking into
   one sub-job per competency rather than one job for the whole qualification.
 
@@ -404,11 +404,11 @@ list. It's additive, not a blocker.
 2. Split into separate Inngest functions with their own concurrency, likely by node weight
    (parsers cheap, drafters heavy).
 3. Chunk full-qualification runs into per-competency sub-jobs once single-competency is
-   proven, driven by free-tier rate-limit reality rather than assumption.
+   proven, driven by measured rate-limit and cost reality rather than assumption.
 4. Add checkpoint/resume to jobs if manual re-triggering after a job-level failure
    proves costly in practice.
-5. Consider a paid LLM tier for the Drafter/Validator nodes specifically (not a full
-   swap) if Milestone 0's smoke test shows the free model is unreliable at structured
+5. Consider a stronger model for the Drafter/Validator nodes specifically (not a full
+   swap) if Milestone 0's smoke test shows the chosen model is unreliable at structured
    output. See `PLAN.md` §3.
 6. Add LangSmith tracing if the capstone writeup would benefit from visual run traces.
 

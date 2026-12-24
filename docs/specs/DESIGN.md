@@ -96,8 +96,8 @@ never by `created_at`, which would make rows jump around whenever a retry lands.
 
 ### Truth 3: long silent waits are normal
 
-Token-bucket pacing (`TECHNICAL_DIAGRAMS.md` §8) deliberately sleeps to stay inside free-tier
-rate limits. Multi-second gaps with no visible progress are the system working correctly.
+Token-bucket pacing (`TECHNICAL_DIAGRAMS.md` §8) deliberately sleeps to stay inside the LLM
+provider's rate limits. Multi-second gaps with no visible progress are the system working correctly.
 
 **Consequence:** after **20 s** with no new event on a non-terminal job, show a pacing
 notice. After **90 s**, soften to "still working, longer than usual." **Never the word
@@ -368,7 +368,7 @@ Drawers close on Escape and return focus. Contents respond to their panel's widt
 
 **Progress**
 - "You can close this page. The run continues in the background."
-- >20 s: "Pacing LLM calls to stay inside the free-tier rate limit. This is expected. A full
+- >20 s: "Pacing LLM calls to stay inside the provider's rate limit. This is expected. A full
   run takes a few minutes."
 - >90 s: "Still working. This run is taking longer than usual."
 
@@ -447,7 +447,7 @@ structured fields.
 
 ### Tunable constants
 
-The 20 s and 90 s pacing thresholds (N3) are guesses until a real run shows how the free-tier
+The 20 s and 90 s pacing thresholds (N3) are guesses until a real run shows how the provider's
 rate limit behaves. A `job_events` row written when the pipeline paces would replace the
 guess with a fact; it is a proposal, not part of the contract.
 

@@ -40,7 +40,7 @@ Outcomes to generate, then drafts, checks and exports.
 
 | Quality | Target | Why this target |
 |---|---|---|
-| Cost | As close to $0 as the chosen LLM provider allows | Capstone budget |
+| Cost | Low LLM spend: the LLM is a paid API, so every call costs money. Supabase is the only free tier | Capstone budget |
 | Correctness | No silent wrong output; a bad section is marked, not hidden | Compliance documents — a missing LO is worse than a slow run |
 | Latency | Minutes per run is fine | One user, background job, not a chat |
 | Visibility | Every node step is visible mid-run | It is the evidence that the agent workflow is real |
@@ -208,7 +208,7 @@ competency is about 5 LOs; if each LO has about 3 topics:
 ```
 
 `SYSTEM_DESIGN.md` §6 says ~30, which counts 4 drafts per LO. The real number is likely
-2–3× that (§9, issue 1). Free tiers usually limit both **requests per minute** and
+2–3× that (§9, issue 1). LLM providers usually limit both **requests per minute** and
 **tokens per minute**, and long grounded prompts usually hit the token limit first.
 
 **Decision: draft sequentially, through one paced LLM client.**

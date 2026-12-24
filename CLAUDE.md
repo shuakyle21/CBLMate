@@ -50,6 +50,22 @@ cd backend && uv run ruff check . && uv run ruff format --check .
 cd backend && uv run uvicorn app.main:app --reload
 ```
 
+Migrations (Alembic; the DB is a live Supabase project, so **ask before `upgrade`**):
+
+```bash
+cd backend && uv run alembic current
+```
+
+```bash
+cd backend && uv run alembic upgrade head
+```
+
+Inngest dev server (not wired yet, `docs/todos/BUILD_CHECKLIST.md` T11a):
+
+```bash
+inngest dev -u http://localhost:8000/api/inngest
+```
+
 Frontend: **Nuxt, not built yet** (`docs/todos/BUILD_CHECKLIST.md`). Will live in a new
 `web/` directory as its own process, reaching FastAPI over HTTP through Nitro server routes.
 
@@ -199,3 +215,32 @@ of sync with the code.**
   (a locked decision flips, a milestone completes, a new spec doc is added), update
   that doc and, if needed, the `Where things are` list above in the same change.
   don't let this file drift into describing a docs layout that no longer exists.
+
+## Don't
+
+Hard limits for this repo. The locked scope decisions above carry the reasons.
+
+- **Don't write code unless asked this turn.** The owner is learning and writes the code
+  themselves. Read `RULES.md` first; guide with questions and hints, give code only when
+  explicitly asked.
+- **Don't edit or delete an applied migration** (`0001`, `0002`). Schema changes go in a new
+  migration. Don't run `alembic upgrade` without asking.
+- **Don't commit institutional files.** Nothing from `private/`, no real CBC/CBLM `.docx`,
+  no `.env`. Only sanitized files in `fixtures/sanitized/`.
+- **Don't force-push, and don't push to `main`.** Branch, push, open a PR.
+- **Don't touch `frontend/`.** It is frozen. Don't delete it either.
+- **Don't build outside the plan:** no auth, no vector store as the default, no generated CBC
+  or Session Plan, no LLM validator, no synchronous job handling, no Gradio, no CORS
+  middleware. If a task seems to need one, flag it.
+- **Don't regress TR parsing to flat text extraction.**
+- **Don't mount a UI into the FastAPI app.** The Nuxt app is its own process.
+- **Don't treat an old doc as truth.** If two docs disagree, check
+  `docs/todos/BUILD_CHECKLIST.md` and `docs/plan/PLAN.md` and tell the owner.
+
+## Where each kind of rule lives
+
+- **This file:** facts, commands and don'ts. Short, read every session.
+- **Skills:** repeatable procedures with steps (for example, a release or review checklist).
+- **Hooks:** rules that must hold every time, enforced in code. Today there is one: `ruff
+  format` after a Python edit (`.claude/settings.json`). A pre-commit check that blocks
+  sensitive files (`private/`, `.env`, real `.docx`) is not set up yet.

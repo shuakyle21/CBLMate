@@ -4,7 +4,26 @@ Companion to `PLAN.md` (scope, decisions, milestones). This document covers the
 technical architecture: data model, API contracts, error handling, and what changes as
 the system grows. Where `PLAN.md` made a product/scope call, this document treats it as
 fixed input. Where a decision below is an implementation detail not covered by the
-grilling session, it's marked **(assumption)**. Flag it if you'd choose differently.
+planning interviews, it's marked **(assumption)**. Flag it if you'd choose differently.
+
+**What exists today:** the FastAPI skeleton, `/health`, a stub `GET /projects`, the data model
+and migrations `0001` and `0002`. Everything else here (parsers, graph nodes, Inngest
+functions, the Nuxt app) is planned. Terms: TESDA is the Technical Education and Skills
+Development Authority; TR is Training Regulation; CBC is Competency-Based Curriculum; CBLM is
+Competency-Based Learning Material.
+
+## The trainer's journey
+
+1. **Upload** the TR, CBC and Session Plan. A wrong file type is rejected on upload.
+2. **Parse** all three. A source that can't be parsed stops the run; the trainer replaces
+   the file and parses again.
+3. **Review and pause.** `align_sources` matches them and the trainer picks one Unit of
+   Competency and its Learning Outcomes. A mismatch warns but doesn't stop: an unmatched LO
+   can't be picked, the matched ones go ahead. A wrong match is fixed by replacing a source.
+4. **Generate:** draft, house rules, validate. A sheet still failing after two retries is
+   named as a gap and the rest still ships.
+5. **Deliver:** the trainer downloads the `.docx` and the traceability report, and finishes
+   any edits in Word.
 
 ---
 
@@ -22,7 +41,9 @@ grilling session, it's marked **(assumption)**. Flag it if you'd choose differen
 - Present the parsed structure so the trainer can **review the TR↔CBC↔Session-Plan
   alignment and select a Unit of Competency and its Learning Outcomes** before generation
   begins.
-- Generate **CBLM section-sets only** (4 sections per topic). This is the system's only
+- Generate **CBLM sheets only**: for each topic, the sheets the Session Plan lists
+  (Information, Task, Operation or Job Sheet, Self-Check, Answer Key). Every Task, Operation
+  and Job Sheet includes its Performance Criteria Checklist (`CBC_DOMAIN_RULES.md`). This is the system's only
   generated output. Neither the CBC Module nor the Session Plan is generated; both are
   required, parsed inputs.
 - **Pause once, right after `align_sources`** (a genuine LangGraph interrupt, not a plain
@@ -43,7 +64,7 @@ grilling session, it's marked **(assumption)**. Flag it if you'd choose differen
   single bad LO/section must not sink the entire run (partial success, not all-or-nothing).
 - **Observability:** every node transition is inspectable, mid-run. This is also the
   capstone's evidence that the "agent workflow" is real orchestration, not a black box.
-- **Latency:** not real-time. A full competency run (~30 LLM calls, see §6) completing in
+- **Latency:** not real-time. A full competency run (~60 LLM calls, see §6) completing in
   low single-digit minutes is acceptable; this is a background job, not a request.
 - **Availability:** none required beyond local dev. There is one user and one machine.
 
@@ -89,8 +110,8 @@ grilling session, it's marked **(assumption)**. Flag it if you'd choose differen
 sources), align, **[interrupt]**, `draft_cblm`, house rules, validate, export. There is no
 `parse`/`generate` job-kind split: `POST /projects/{id}/parse` starts the only job, and
 `POST /jobs/{id}/resume` continues that **same** graph run from its checkpoint rather than
-starting a new one. The job **ends** at the interrupt (checkpoint persisted to
-`jobs.checkpoint`). No run is held open waiting on a human.
+starting a new one. The job pauses at the interrupt (checkpoint persisted to
+`jobs.checkpoint`); only the Inngest run ends there. No run is held open waiting on a human.
 
 **What Inngest does here (since 2026-12-22).** "Job" means the `jobs`
 row, which spans the pause. One job is two Inngest runs:
@@ -112,8 +133,9 @@ row, which spans the pause. One job is two Inngest runs:
   the UI polling forever.
 - **Concurrency is limited to 1.** Two jobs running at once would share one LLM rate limit.
 
-**No vector store.** Retrieval sits behind `RetrieverProtocol`; the MVP implementation is a
-few-shot lookup. A Pinecone adapter is retained but unused. See `PLAN.md` §1.
+**No vector store.** Retrieval will sit behind `RetrieverProtocol`; the MVP implementation is a
+few-shot lookup, with a Pinecone adapter kept as a fallback. Planned, not built yet. See
+`PLAN.md` §1.
 
 ### Data flow
 1. Client uploads **all three** sources → `POST /projects/{id}/sources` (×3,
@@ -122,7 +144,8 @@ few-shot lookup. A Pinecone adapter is retained but unused. See `PLAN.md` §1.
    really `.docx`? Session Plan: really a PDF with the expected table columns?).
 2. `POST /projects/{id}/parse` → the **only** job-start endpoint → parses all three,
    joins TR *Element* ↔ CBC *Learning Outcome* ↔ Session Plan LO heading, writes
-   `parsed_structures` (with any `unmatched` pairs), then **hits the interrupt**: persists
+   `parsed_structures` (with any `unmatched` pairs; how the join decides a match is **not yet
+   decided**), then **hits the interrupt**: persists
    the checkpoint, sets `status = awaiting_review`, and exits.
 3. Client reads `GET /projects/{id}/structure` and the trainer reviews the alignment and
    picks a Unit of Competency and Learning Outcomes.
@@ -132,8 +155,8 @@ few-shot lookup. A Pinecone adapter is retained but unused. See `PLAN.md` §1.
 5. Client polls `GET /jobs/{job_id}`; on `done`, fetches `GET /projects/{id}/documents`
    for signed download URLs.
 
-No client-facing route calls the LLM. All AI work happens inside Inngest functions running
-the LangGraph graph. They share the FastAPI process, so blocking work must stay off the
+The proposed `POST /chat` is the only client-facing route that calls the LLM. All CBLM work
+happens inside Inngest functions running the LangGraph graph. They share the FastAPI process, so blocking work must stay off the
 event loop to keep status polling responsive (`ARCHITECTURE.md` §1). **(assumption)** One
 process for MVP; see §6 for scaling this.
 
@@ -163,6 +186,7 @@ source_uploads (                        -- was tr_uploads; three required source
 parsed_structures (                      -- cache + the source of the UC/LO dropdown
   id            uuid primary key,
   project_id    uuid references projects(id),
+  job_id        uuid references jobs(id), -- the parse this came from. Not migrated yet (0003)
   structure     jsonb not null,          -- Pydantic-validated: UCs -> LOs -> criteria
                                            -- -> topics (number, content, subtopics),
                                            -- with TR Element <-> CBC LO <-> Session Plan
@@ -179,7 +203,7 @@ parsed_structures (                      -- cache + the source of the UC/LO drop
 
 corpus_chunks (                          -- RAG INSURANCE ONLY, unused by default.
                                           -- Retrieval is behind RetrieverProtocol; the
-                                          -- MVP uses FewShotRetriever (no vector DB).
+                                          -- MVP's planned FewShotRetriever needs no vector DB.
                                           -- See PLAN.md "Vector store / RAG" row.
   id            uuid primary key,
   section_type  text not null,           -- 'info_sheet' | 'task_sheet' | 'self_check'
@@ -196,9 +220,14 @@ jobs (                                   -- one job kind now. No more parse/gene
   project_id    uuid references projects(id),
   status        text not null,           -- parsing|aligning|awaiting_review
                                           -- |drafting_cblm|validating|exporting
-                                          -- |done|failed
+                                          -- |done|failed|cancelled
+  tr_upload_id  uuid references source_uploads(id),           -- the three files this job
+  cbc_upload_id uuid references source_uploads(id),           -- read. Not migrated yet
+  session_plan_upload_id uuid references source_uploads(id),  -- (0003)
   checkpoint    jsonb,                   -- LangGraph checkpointer state; required to
                                           -- resume after the align_sources interrupt
+  selected_uc_id  text,                  -- saved by /resume. Not migrated yet (0003)
+  selected_lo_ids jsonb,                 -- saved by /resume. Not migrated yet (0003)
   error         text,
   created_at    timestamptz default now(),
   updated_at    timestamptz default now()
@@ -208,11 +237,12 @@ job_events (                             -- per-node trace, drives both UI progr
   id            uuid primary key,        -- and the agent-workflow demo/debug story
   job_id        uuid references jobs(id),
   node_name     text not null,           -- 'parse_tr' | 'parse_cbc' | 'parse_session_plan'
-                                          -- | 'align_sources' | 'retriever' | 'cblm_drafter'
-                                          -- | 'apply_house_rules' | 'validator'
+                                          -- | 'align_sources' | 'draft_cblm'
+                                          -- | 'apply_house_rules' | 'validator' | 'export'
   lo_id         text,                    -- null for job-level nodes (parsers, align_sources)
   status        text not null,           -- started|succeeded|failed|retried
-  detail        jsonb,                   -- e.g. {"retry_count": 1, "reason": "..."}
+  detail        jsonb,                   -- e.g. {"retry_count": 1, "sheet_number": "1.1-1",
+                                          -- "reason": "..."}
   created_at    timestamptz default now()
 )
 
@@ -220,16 +250,26 @@ generated_documents (
   id            uuid primary key,
   project_id    uuid references projects(id),
   job_id        uuid references jobs(id),
-  doc_type      text not null,           -- 'info_sheet' | 'task_sheet' | 'self_check'
-                                          -- | 'answer_key'
+  doc_type      text not null,           -- 'info_sheet' | 'task_sheet' | 'operation_sheet'
+                                          -- | 'job_sheet' | 'self_check' | 'answer_key'
   lo_id         text not null,
-  section_type  text,                    -- null unless doc_type = 'cblm_section'
-  content       jsonb not null,          -- STRUCTURED content, not just the rendered file.
+  sheet_number  text not null,           -- as printed, e.g. '1.1-1'. With lo_id and doc_type it
+                                          -- names one sheet. Not migrated yet (0003)
+  section_type  text,                    -- unused, duplicates doc_type; leave null
+  content       jsonb,                   -- null only on a failed sheet (0003). STRUCTURED content, not just the rendered file.
+                                          -- A task, operation or job sheet holds its checklist
+                                          -- here, so both are drafted and retried together.
                                           -- Required so post-MVP chat / "Improve with AI"
                                           -- can read and patch a section without
                                           -- re-parsing the .docx. See §9.
-  storage_path  text not null,           -- rendered .docx
+  storage_path  text,                    -- rendered .docx; null only on a failed sheet (0003)
   status        text not null,           -- 'ok' | 'failed_after_retries'
+  created_at    timestamptz default now()
+)
+
+tr_cache (                              -- planned (0003): skips re-structuring the same TR
+  file_sha256   text primary key,
+  structure     jsonb not null,
   created_at    timestamptz default now()
 )
 ```
@@ -259,28 +299,40 @@ POST   /projects/{id}/sources                       (multipart; call three times
 POST   /projects/{id}/parse                         → { job_id }
        The only job-start endpoint. Parses all three sources and pauses at the
        align_sources interrupt (status = awaiting_review). See §2.
+       Uses the newest upload for each role, records the three on the job, and cancels the
+       project's older awaiting_review jobs, so a resume never drafts from replaced files.
 
-GET    /projects/{id}/structure                     → { ucs: [{ id, title,
+GET    /projects/{id}/structure                     → { job_id, ucs: [{ id, title,
          los: [{ id, title, tr_element_id,
-                 topics: [{ number, content, subtopics }] }] }], unmatched: [...] }
-       Drives the UC / Learning Outcome dropdown and the alignment-review view; `topics`
+                 topics: [{ number, content, subtopics }] }] }], unmatched: [...],
+         warnings: [...] }          (a topic or LO that is missing or has no
+                                    listed activities; a sheet number used twice)
+       Returns the newest job's parse. Drives the UC / Learning Outcome dropdown and the alignment-review view; `topics`
        is what was parsed from the Session Plan for that LO.
 
 POST   /jobs/{job_id}/resume                        → { job_id }
        { uc_id, lo_ids: [...] }
-       Valid only while status = awaiting_review. Resumes the **same** graph from its
+       Valid only for the project's newest job while its status = awaiting_review (an older
+       job may still have been parsing when the files were replaced). 400 on an unmatched LO. Resumes the **same** graph from its
        checkpoint; `draft_cblm` reads topic numbering for the selected LO(s) straight
        from `parsed_structures`. There is nothing to approve or edit, so no separate
        approve/edit payload shape.
 
 GET    /jobs/{job_id}
-       → { status, events: [job_event...], error? }
+       → { status, events: [job_event...], error?, failed_sheets: [{ lo_id, doc_type,
+           sheet_number }] }        (status is done even with gaps)
+
+GET    /jobs/{job_id}/report
+       → LO and assessment-criterion coverage, validator pass/fail detail
+
+POST   /chat                                         (proposed, see PLAN.md §1)
+       { message } → { reply }      (no files, no graph run)
 
 GET    /jobs/{job_id}/events                         (optional, if events list grows large)
        → [job_event...]
 
-GET    /projects/{id}/documents
-       → [{ doc_type, lo_id, section_type?, status, download_url }]
+GET    /projects/{id}/documents                      (newest job only, so runs never mix)
+       → [{ doc_id, doc_type, lo_id, sheet_number, status, download_url }]
 
 GET    /documents/{doc_id}/download
        → signed Supabase Storage URL (redirect) or streamed file
@@ -301,24 +353,25 @@ There are three separate retry and failure layers. Don't conflate them.
    plumbing, not part of the graded agent logic. It should be invisible when it works.
 
 2. **Validation failure → LangGraph retry edge** (the graded conditional branching).
-   Validator fails a specific LO's CBLM section → route back to that section's Drafter
-   with the validation failure reason appended to its prompt context. (Session Plan has
-   no drafter and nothing to validate here. It is its own failure mode, e.g. an unexpected
-   table layout, is a `parse_session_plan` failure and belongs to point 3 below, the same
-   as a TR/CBC parse failure.)
-   Bounded at **2 retries per section (assumption)**. On exhausting retries: mark that
+   Validator fails a specific sheet (LO, type, number) → route back to that sheet's Drafter
+   with the validation failure reason appended to its prompt context. A sheet the Session
+   Plan lists but the draft lacks is such a failure; the matching rules are in
+   `CBC_DOMAIN_RULES.md` §9. A Session Plan
+   that can't be parsed (e.g. an unexpected table layout) is not a validation failure: it
+   belongs to point 3 below, like a TR or CBC parse failure.
+   Bounded at **2 retries per sheet** (confirmed 2026-12-24). On exhausting retries: mark that
    `generated_documents` row `status = 'failed_after_retries'`, log a `job_events` entry,
    and **let the rest of the pipeline continue**. One bad LO does not fail the whole
-   competency run. The job's final status is `done` with a partial-failure summary, not
+   competency run. The job's final status is `done`, with the gaps in `failed_sheets`, not
    `failed`, unless *everything* failed.
 
 3. **Job-level failure** (the Inngest run crashes: Parser can't extract anything usable, out of
    retries on a transient error, uncaught exception). Job status → `failed`, error
    surfaced verbatim in `jobs.error`. **Do not auto-retry the whole job.** Nodes have
-   side effects (Storage writes, corpus reads) and re-running from scratch on a partial
+   side effects (Storage writes, database rows) and re-running from scratch on a partial
    failure pays for every LLM call again. **(assumption, revisit if it becomes
-   annoying):** user re-triggers manually via a new `POST /generate` call; add
-   checkpoint/resume only if manual re-runs prove costly in practice.
+   annoying):** the trainer fixes the cause and calls `POST /projects/{id}/parse` again, which
+   starts a new job. Resuming a failed job from its checkpoint is not in the MVP.
 
 **A fourth state that is not a failure: `awaiting_review`.** The `align_sources` interrupt
 suspends the graph mid-run. It must not be modelled as an error, a timeout, or a stalled
@@ -343,28 +396,27 @@ behavior for a real tool.
 ## 6. Scale and reliability
 
 ### Load estimate (MVP)
-One competency run ≈ 1 Parser call (TR structuring) + (5 LOs × ~2 section-type retrieval
-queries) + (5 LOs × 4 CBLM drafts) ≈ **~30 LLM calls per run**, single user, essentially
-zero concurrency. (Down from the earlier two-output design's ~35. Cutting Session Plan
-*generation* removes 5 drafter calls, a modest saving since CBLM's 4-sections-per-topic
-drafting was always the dominant cost, not Session Plan.) The real constraint isn't
-throughput, it's the LLM provider's **rate limits** and per-call cost. Milestone 0's smoke test
-should also note observed rate-limit behavior, since a ~30-call run may need pacing
-(stagger Drafter calls, don't fan them all out at once).
+One competency run ≈ 1 Parser call (TR structuring) + (5 LOs × ~3 topics × 4 sheet drafts)
+≈ **~60 LLM calls per run**, single user, essentially zero concurrency. Three topics per LO is
+an **assumption** from the sample Session Plan, as is four sheets per topic (one Information
+Sheet each); the real counts come from the parsed plan.
+Retries add up to two calls per failed sheet, so the worst case is about three times that. The
+few-shot retrieval lookup is not an LLM call. The real constraint isn't throughput, it's
+the LLM provider's **rate limits** and per-call cost, so a run may need pacing (stagger Drafter
+calls, don't fan them all out at once). Milestone 0's smoke test should also note observed rate-limit behavior.
 
 ### What doesn't need solving now, and why
 - **Horizontal scaling / multiple workers:** not needed at single-user MVP. If this
   became a real multi-trainer tool, raise the concurrency limit and consider splitting
   "interactive" work (Parser, cheap) from "heavy" work (Drafters) into separate Inngest
   functions with their own limits.
-- **Failover/redundancy:** none. There is one local Inngest server, one Supabase project, one
-  Supabase project. A capstone demo doesn't need HA; note it as a known, deliberate gap
+- **Failover/redundancy:** none. There is one local Inngest server, one Supabase project. A capstone demo doesn't need HA; note it as a known, deliberate gap
   rather than an oversight.
 - **Auth/multi-tenancy:** deferred per `PLAN.md`. Re-enabling Google OAuth via Supabase
   is the first thing to reintroduce if this becomes a real product, at which point every
   query in §3 needs a `user_id` scope added.
 - **Full-qualification scope (all competencies, not one):** the milestone structure in
-  `PLAN.md` treats this as a config change once the single-competency loop is proven.
+  `PLAN.md` treats this as a config change once the single-competency loop is proven,
   but at that volume (~4× the calls above), rate limits and cost stop being a minor
   pacing concern and become the dominant design constraint; likely needs chunking into
   one sub-job per competency rather than one job for the whole qualification.
@@ -441,11 +493,11 @@ corpus rules does not arise.
    endpoint… the refusal is the design."* That refusal is correct **for MVP**. A retry
    button that could only restart the whole run would be lying. But "Improve with AI" *is*
    per-section regeneration, so record this as **not in MVP**, not *never*.
-3. **`RetrieverProtocol`** already exists as the seam for mechanism 3.
+3. **`RetrieverProtocol`** is the planned seam for mechanism 3.
 
 ### What must stay true if it is built
 
 Every regenerated section re-enters the **same validator**: numbering integrity,
-traceability, Style Spec §8. An "Improve with AI" path that bypasses validation would let
+traceability, `CBC_DOMAIN_RULES.md` §8. An "Improve with AI" path that bypasses validation would let
 a human-in-the-loop feature quietly break the compliance guarantees the pipeline exists to
 enforce. And the AI-assistance disclosure (§8 of `CBC_DOMAIN_RULES.md`) still applies.

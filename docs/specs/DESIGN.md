@@ -302,10 +302,12 @@ screen.**
 
 | `doc_type` | Display name | Group |
 |---|---|---|
-| `info_sheet` | Information Sheet | per LO |
-| `task_sheet` | Task Sheet | per LO |
-| `self_check` | Self-Check | per LO |
-| `answer_key` | Answer Key | per LO |
+| `info_sheet` | Information Sheet | per topic |
+| `task_sheet` | Task Sheet | per topic |
+| `operation_sheet` | Operation Sheet | per topic |
+| `job_sheet` | Job Sheet | per topic |
+| `self_check` | Self-Check | per topic |
+| `answer_key` | Answer Key | per topic |
 
 | `status` | Badge | Download link? |
 |---|---|---|
@@ -325,7 +327,7 @@ screen.**
 | N5 | **Verbatim error** | Under the red banner: a closed disclosure, "Show the error", then the string byte for byte in mono, scrolling after 240px (Truth 6). The banner heading comes from `job_events.node_name` only. A failure that repeats on the same files (`parse_cbc`, `parse_session_plan`) offers "Replace the …" as the primary button and no Re-run. An LLM failure keeps Re-run |
 | N6 | **Re-run and confirm** | One secondary button for the whole job; the dialog states that every document is regenerated (Truth 7) |
 | N7 | **Sources composer** | Greeting, a box holding the added files, one pill per missing source showing its accepted type, and a message box with "Send". "Send" is enabled by typed text or all three sources. With all three it starts the parse, otherwise it sends a chat message (no endpoint yet). A model selector sits in the box, with one provider for now (`PLAN.md` §1). A rejected file is explained in place, in red (Truth 8) |
-| N8 | **LO group** | Disclosure per LO with its four section rows: open, download. A failed section says "Not generated. Validation failed after 2 retries." and has no retry |
+| N8 | **LO group** | Disclosure per LO with its sheet rows, by sheet number: open, download. A failed section says "Not generated. Validation failed after 2 retries." and has no retry |
 | N9 | **Alignment review card** | Unit select, table of CBC outcome, TR element and Session Plan topics, one checkbox per LO, unmatched rows disabled and labelled. The footer with Generate stays pinned while the card scrolls |
 | N10 | **Criterion chip and trace** | `AC 2.2` chip opening CBC criterion, TR performance criterion and Session Plan topics |
 | N11 | **Canvas** | White A4 preview, read-only in MVP, with traceability chips that do not print. The generated `.docx` is rendered with `docx-preview` (2026-12-24); page breaks may not match Word exactly, so the download is the real output |
@@ -363,7 +365,7 @@ Drawers close on Escape and return focus. Contents respond to their panel's widt
 - Rejected: name the file, the reason and the accepted type
 
 **Review**
-- Footer: "4 sections for each outcome." · Button: "Generate {n} CBLM documents"
+- Footer: "Sheets for every topic in each outcome." · Button: "Generate {n} CBLM documents"
 - Nothing picked: "Pick at least one learning outcome."
 
 **Progress**

@@ -51,7 +51,7 @@ Open:
       *Comparison done 2026-12-24 (read-only), not yet fixed:* `generated_documents.lo_id` is
       still **nullable** in the live DB; no CHECK constraints on role/status/doc_type/section_type;
       id columns have no DB default. These are the drift fixes for `0003`.
-- [ ] **T1b.** New migration `0003`: `tr_cache` (file SHA-256 → structure JSON) plus any drift
+- [ ] **T1b.** New migration `0003`: `tr_cache` (file SHA-256 → structure JSON), `generated_documents.sheet_number`, `jobs.selected_uc_id` and `selected_lo_ids`, the three `jobs.*_upload_id` columns, `parsed_structures.job_id`, nullable `generated_documents.content` and `storage_path`, plus any drift
       fixes. Do not edit `0001`/`0002`. Run on the throwaway Supabase project before the real one.
 - [ ] **T1b.** `TrCache` model exported from `models/__init__.py`; pytest still collects.
 
@@ -109,7 +109,7 @@ Open:
 - [ ] **T6.** `tr_cache` lookup by file hash; a repeat parse makes zero LLM calls (tested).
 - [ ] **T7.** CBC with `python-docx`, deterministic, tested on the sanitized fixture.
 - [ ] **T8.** Session Plan with `pdfplumber.extract_tables()` into `TopicRow`, no LLM; numbering
-      normalized to `1.1.1`; verified against `reference/SAMPLE-session-plan.pdf`.
+      normalized to `1.1-1`; verified against `reference/SAMPLE-session-plan.pdf`.
 - [ ] **T9.** `align_sources`: TR Element ↔ CBC LO ↔ Session Plan heading; unmatched surfaced,
       never guessed; `parsed_structures` persisted.
 - [ ] **T9.** `GET /projects/{id}/structure` returns UCs → LOs → topics plus `unmatched`.

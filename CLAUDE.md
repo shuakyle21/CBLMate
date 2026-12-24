@@ -4,28 +4,27 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
+**Tagline:** AI-powered CBLM drafting for TESDA trainers.
+
 A backend-first AI application that takes a TESDA Training Regulation (TR) PDF, an
 Enhanced CBC `.docx`, and a trainer's Session Plan, and generates per-Learning-Outcome
 CBLM sections, via an explicit multi-agent LangGraph pipeline. The TR, the CBC, and the
-Session Plan are all trainer-supplied/trainer-owned — CBLM is the only document the
-system generates. Capstone project for Flyrank's Backend AI Engineering track — the
+Session Plan are all trainer-supplied/trainer-owned. CBLM is the only document the
+system generates. Capstone project for Flyrank's Backend AI Engineering track. The
 graded artifact is the agent workflow, not the UI.
 
-**Current state: early build.** `docs/todos/BUILD_CHECKLIST.md` §0–1 (FastAPI skeleton,
-config, `/health`, lint/test commands, data model) is done — including the initial
-migration, **already applied to a live Supabase project** (all 8 tables confirmed via
-`pg_tables`). §2–§8 are not: there is **no parser, no LangGraph node, no RQ worker, and
-no Gradio UI yet** (`gradio_ui/` does not exist — §7 is unstarted). Because the schema is
-live, the CBLM-only + three-upload reversal (2026-08-22) needs a **new** migration
-(`session_plans` drop, `jobs.kind` removal) — editing the applied `0001_initial.py` in
-place is not enough; see `docs/todos/BUILD_CHECKLIST.md` §1. Check
-`docs/todos/BUILD_CHECKLIST.md` before assuming any given piece exists.
+**Current state: early build.** `docs/todos/BUILD_CHECKLIST.md` §0 to 1 (FastAPI skeleton,
+config, `/health`, lint/test commands, data model) is done, including migrations
+`0001_initial` and `0002_cblm_only` (dropped `jobs.kind` and `session_plans`), **applied to a
+live Supabase project**. §2 to §8 are not: there is **no parser, no LangGraph node, no Inngest
+function, and no UI app yet** (`web/` does not exist). The `tr_cache` table still needs a
+**new** migration (`0003`); do not edit the applied ones. See
+`docs/todos/BUILD_CHECKLIST.md` §1, and check it before assuming any given piece exists.
 
-**Frontend REVERSED 2026-08-21:** the UI is now **Gradio**, not Next.js — a backend-first
-capstone doesn't need Next.js's scaffolding, and the old `frontend/` had no HTTP client
-wired in anyway (static fixtures only). `frontend/` stays in the repo, **frozen** — no
-further work goes into it, do not delete it. See `docs/plans/PLAN.md` §1 Frontend row
-and `docs/todos/BUILD_CHECKLIST.md` §7 for the new plan.
+**Frontend (2026-12-23):** the UI is a minimal **Nuxt** chat app using Nuxt UI chat
+components, with `chat-ui-mockup/` as its visual reference. The Next.js `frontend/` stays in
+the repo, **frozen**: no further work goes into it, do not delete it. See
+`docs/plan/PLAN.md` §1 Frontend row and `docs/todos/BUILD_CHECKLIST.md`.
 
 ## Commands
 
@@ -51,11 +50,26 @@ cd backend && uv run ruff check . && uv run ruff format --check .
 cd backend && uv run uvicorn app.main:app --reload
 ```
 
-Frontend: **Gradio, not built yet** (`docs/todos/BUILD_CHECKLIST.md` §7). Will live in a
-new `gradio_ui/` directory as its own process calling FastAPI over HTTP — do not mount it
-into the FastAPI app (`mount_gradio_app` has known queue/websocket breakage).
+Migrations (Alembic; the DB is a live Supabase project, so **ask before `upgrade`**):
 
-`frontend/` (Next 16 + React 19 + Tailwind v4) is **frozen** — it still builds/lints, but
+```bash
+cd backend && uv run alembic current
+```
+
+```bash
+cd backend && uv run alembic upgrade head
+```
+
+Inngest dev server (not wired yet, `docs/todos/BUILD_CHECKLIST.md` T11a):
+
+```bash
+inngest dev -u http://localhost:8000/api/inngest
+```
+
+Frontend: **Nuxt, not built yet** (`docs/todos/BUILD_CHECKLIST.md`). Will live in a new
+`web/` directory as its own process, reaching FastAPI over HTTP through Nitro server routes.
+
+`frontend/` (Next 16 + React 19 + Tailwind v4) is **frozen**. It still builds/lints, but
 no further work goes into it:
 
 ```bash
@@ -71,83 +85,87 @@ cd frontend && npm run build
 ### Backend (`backend/app/`)
 
 `main.py` builds the FastAPI app from `core/config.py` settings (pydantic-settings,
-reads `backend/.env`; see `.env.example`) and includes routers from `api/`. Only
-`api/health.py` is wired in. Routers are registered explicitly in `main.py` — there is
+reads `backend/.env`; see `.env.example`) and includes routers from `api/`. `api/health.py` and `api/projects.py`
+(still a hardcoded `GET /projects` stub) are wired in. Routers are registered explicitly in
+`main.py`. There is
 no autodiscovery.
 
 The intended runtime shape (none of it built yet, see `docs/specs/SYSTEM_DESIGN.md`): FastAPI
-enqueues an RQ job on Redis; a worker runs the LangGraph pipeline, which pauses at a
+sends an event to Inngest; an Inngest function runs the LangGraph pipeline, which pauses at a
 human review interrupt (checkpointed to `jobs.checkpoint`), resumes via
 `POST /jobs/{id}/resume`, then renders `.docx` through `docxtpl`. Postgres and file
 storage are Supabase.
 
 ### Frontend
 
-**Gradio is the active plan; nothing is built yet.** The intended shape (see
-`docs/plans/PLAN.md` §1 Frontend row): a `gradio_ui/` app, its own process, talking to
-FastAPI over HTTP (`API_BASE_URL`) — `gr.File` × 3 for the TR/CBC/Session-Plan uploads, `gr.Timer`
-polling job status (not the deprecated `every=` param), a `gr.Group(visible=...)` step
-that appears on `awaiting_review` for UC/LO selection and TR↔CBC alignment review, and a
-`gr.DownloadButton` for the final `.docx`.
+**Nuxt is the active plan; nothing is built yet.** The intended shape (see
+`docs/plan/PLAN.md` §1 Frontend row and `docs/specs/DESIGN.md`): a `web/` Nuxt app, its own
+process, proxying to FastAPI through Nitro (so no CORS middleware): three uploads for the
+TR/CBC/Session Plan, job-status polling, a UC/LO selection and alignment-review step on
+`awaiting_review`, and a download for the final `.docx`.
 
 ### `frontend/` (frozen Next.js prototype, `frontend/src/`)
 
 Kept in the repo for reference, not deleted, but receives no further work. Four flows
 under `app/projects/[id]/`: `sources` → `select` → `run` (with `run/review`) →
-`results`, all rendered from `lib/mock.ts` fixtures — no HTTP client was ever wired in.
+`results`, all rendered from `lib/mock.ts` fixtures. No HTTP client was ever wired in.
 `app/globals.css`'s design tokens (ported from `ui_kits/cbc/tokens.css`) and the
 accessibility comments from `docs/specs/DESIGN.md` §11 remain the design system's
 historical record if the UI is ever revisited.
 
 ### Deployment
 
-`render.yaml` deploys the FastAPI service only. The queue and worker services are
-commented out **on purpose** — uncommenting them before `docs/todos/BUILD_CHECKLIST.md`
-§5 deploys a crash-loop (`rq` is not a dependency, nothing enqueues). Postgres/storage
+`render.yaml` deploys the FastAPI service only. There is no queue or worker service:
+Inngest calls functions served by the API itself. Its keys are commented out until
+`docs/todos/BUILD_CHECKLIST.md` §5. Postgres/storage
 are deliberately absent: Render's free Postgres expires 30 days after creation, so
-`docs/plans/PLAN.md` §1 uses Supabase.
+`docs/plan/PLAN.md` §1 uses Supabase.
 
 ## Where things are
 
-`docs/` is organized by document type. **These are living references — when a
+`docs/` is organized by document type. **These are living references. When a
 decision, scope boundary, or diagram materially changes, update the doc in place (and
 this section, if the doc's role or location changes) rather than letting it drift out
 of sync with the code.**
 
-- `docs/plans/PLAN.md` — locked scope decisions and the agent workflow design. Read
-  this first. `docs/plans/PLANNING_DIAGRAM.md` — the accompanying diagram.
-- `docs/todos/BUILD_CHECKLIST.md` — the actual build order. Source of truth for "what's
+- `docs/plan/PLAN.md`: locked scope decisions and the agent workflow design. Read
+  this first. `docs/plan/PLANNING_DIAGRAM.md` is the accompanying diagram.
+  `docs/plans/PROJECT_MANAGEMENT.md`: GitHub Project setup, issue taxonomy, labels,
+  automation mapping, and operating cadence for execution tracking.
+- `docs/todos/BUILD_CHECKLIST.md`: the actual build order. Source of truth for "what's
   done."
-- `docs/specs/CBC_DOMAIN_RULES.md` — TESDA domain rules, house rules, and the
+- `docs/specs/CBC_DOMAIN_RULES.md`: TESDA domain rules, house rules, and the
   traceability chain.
 - `docs/specs/SYSTEM_DESIGN.md`, `docs/specs/ARCHITECTURE.md`,
   `docs/specs/TECHNICAL_DIAGRAMS.md`, `docs/specs/DATA_MODEL_DIAGRAMS.md`,
-  `docs/specs/USECASE_DIAGRAM.md`, `docs/specs/PRD.md` — architecture and data model
+  `docs/specs/USECASE_DIAGRAM.md`, `docs/specs/PRD.md`: architecture and data model
   detail.
-- `docs/specs/DESIGN.md`, `docs/specs/USER_FLOWS.md` — UI/UX design spec.
-- `docs/prompts/` — prompt source docs (`BUILD_PROMPT.md`, `DESIGN_PROMPT.md`,
+- `docs/specs/DESIGN.md`, `docs/specs/USER_FLOWS.md`: UI/UX design spec.
+- `docs/prompts/`: prompt source docs (`BUILD_PROMPT.md`, `DESIGN_PROMPT.md`,
   `PROMPTS.md`) used to drive generation of the specs/design above, not runtime
   prompts.
-- `docs/assets/` — reference diagrams/images (data model, agent architecture, user
+- `docs/assets/`: reference diagrams/images (data model, user
   flows) linked from the specs above.
-- `prototype/` — static self-contained HTML prototype (`standalone.html`, no build
+- `prototype/`: static self-contained HTML prototype (`standalone.html`, no build
   step) that the Next.js app was built from. `ui_kits/cbc/` holds its component,
   foundation, and screen fragments plus `tokens.css`.
-- `reference/` — the 2026 Style Specification Matrix PDF that
-  `docs/specs/CBC_DOMAIN_RULES.md` cites. `fixtures/` — sample data.
+- `chat-ui-mockup/`: static mockup of a chat-based UI (`index.html`, no build step) and
+  its `DESIGN_SPEC.md`. The visual reference for the Nuxt app.
+- `reference/`: the 2026 Style Specification Matrix PDF that
+  `docs/specs/CBC_DOMAIN_RULES.md` cites. `fixtures/` holds sample data.
 - `.claude/` is gitignored, so anything under it (including the
   `cbc-pipeline-planner` subagent definition) is local-only and absent from a fresh
   clone.
 
-## Locked scope decisions (see docs/plans/PLAN.md §1 for full table + rationale)
+## Locked scope decisions (see docs/plan/PLAN.md §1 for full table + rationale)
 
 - Single-user MVP, no auth. **Three required uploads: TR PDF (typed-text, no OCR needed) +
   Enhanced CBC `.docx` + trainer's Session Plan (PDF, format TBC at M1).**
-- MVP volume: one competency (~4–5 LOs), not a full qualification.
-- The CBC Module is **not generated — it is a required input** (REVERSED AGAIN
+- MVP volume: one competency (~4 to 5 LOs), not a full qualification.
+- The CBC Module is **not generated. It is a required input** (REVERSED AGAIN
   2026-08-18, final). Neither is the Session Plan generated (REVERSED 2026-08-22), but
   unlike the CBC's original design, Session Plan's *removal from generation* was itself
-  reversed the same day into "required parsed input" — the TR, the CBC, and the Session
+  reversed the same day into "required parsed input". The TR, the CBC, and the Session
   Plan are all trainer-owned; CBLM is the system's only generated output. Pipeline order:
   `TR + Enhanced CBC + Session Plan (all uploaded) → parse → align → ⏸ trainer reviews the
   alignment and picks UC + LO(s) → CBLM`. The interrupt and the UC/LO selection happen at
@@ -157,7 +175,7 @@ of sync with the code.**
   grounding authority; the CBC drives per-LO generation; the Session Plan supplies CBLM's
   topic list and `1.1.1`-style numbering directly, via `parse_session_plan` (no LLM).
   Everything generated must still trace to an Assessment Criterion. See
-  `docs/specs/CBC_DOMAIN_RULES.md` §9 — resolved 2026-08-22.
+  `docs/specs/CBC_DOMAIN_RULES.md` §9, resolved 2026-08-22.
 - Grounding: **TR-grounded traceability, not exemplar RAG** (locked 2026-08-18). Style
   is supplied deterministically by the 2026 Style Specification Matrix + Caravan house
   rules (`docs/specs/CBC_DOMAIN_RULES.md` §1, §8), which displaced retrieval's original
@@ -166,33 +184,63 @@ of sync with the code.**
   performance criterion / critical aspect.
 - TR parsing: `pdfplumber.extract_tables()` → whitespace repair → LLM structuring →
   Pydantic. Flat text extraction loses table column boundaries and silently
-  misattributes performance criteria to the wrong element — don't regress to it.
+  misattributes performance criteria to the wrong element. Don't regress to it.
 - Vector store / embeddings: **cut from MVP.** Retrieval sits behind `RetrieverProtocol`
   with a few-shot default; a Pinecone adapter is kept as insurance in case the capstone
   rubric names RAG. LLM: free-tier cloud API (Groq/OpenRouter).
-- Orchestration: LangGraph, explicit state + conditional branching — this *is* the
+- Orchestration: LangGraph, explicit state + conditional branching. This *is* the
   graded artifact, so don't collapse it into a simpler chain.
-- Execution: RQ + Redis background jobs, not synchronous request/response.
-- Backend: FastAPI/Python. Frontend: minimal Gradio, own process over HTTP (upload form,
-  job-status view, download link only) — do not build a full trainer dashboard/product,
-  and do not mount Gradio into the FastAPI app (`mount_gradio_app` breaks its
-  queue/websocket layer). REVERSED 2026-08-21 from Next.js; `frontend/` stays, frozen.
+- Execution: Inngest background functions, not synchronous request/response. Since
+  2026-12-22. Inngest only starts the graph; the retry edge, interrupt and
+  checkpoint stay in LangGraph. Functions use `retries=0`. See `SYSTEM_DESIGN.md` §2.
+- Backend: FastAPI/Python. Frontend: minimal Nuxt chat app (Nuxt UI), own process over HTTP
+  (uploads, job-status view, review step, download link). Do not build a full trainer
+  dashboard/product. `frontend/` (Next.js) stays, frozen.
 - Output: generate → `.docx` via `docxtpl` against real TESDA template files. No
   in-app rich editor.
 - Output validation is deterministic (structural checks), not another LLM call.
 
 ## Working conventions
 
-- Treat `docs/plans/PLAN.md`'s locked decisions as constraints, not suggestions — if a
+- Treat `docs/plan/PLAN.md`'s locked decisions as constraints, not suggestions. If a
   task seems to require deviating from one (e.g. adding auth, using a different
   parser, making CBC Module an LLM agent), flag it rather than silently implementing
   the deviation.
-- No fixed deadline, but the plan explicitly treats scope creep as the top risk —
+- No fixed deadline, but the plan explicitly treats scope creep as the top risk.
   don't gold-plate beyond what `docs/todos/BUILD_CHECKLIST.md` calls for at the current
   milestone.
 - LLM call pacing against the free-tier rate limit is a graph-topology decision
   (`docs/todos/BUILD_CHECKLIST.md` §5), not a tuning knob to add later.
 - When a doc under `docs/` changes in a way that shifts scope, architecture, or status
   (a locked decision flips, a milestone completes, a new spec doc is added), update
-  that doc and, if needed, the `Where things are` list above in the same change —
+  that doc and, if needed, the `Where things are` list above in the same change.
   don't let this file drift into describing a docs layout that no longer exists.
+
+## Don't
+
+Hard limits for this repo. The locked scope decisions above carry the reasons.
+
+- **Don't write code unless asked this turn.** The owner is learning and writes the code
+  themselves. Read `RULES.md` first; guide with questions and hints, give code only when
+  explicitly asked.
+- **Don't edit or delete an applied migration** (`0001`, `0002`). Schema changes go in a new
+  migration. Don't run `alembic upgrade` without asking.
+- **Don't commit institutional files.** Nothing from `private/`, no real CBC/CBLM `.docx`,
+  no `.env`. Only sanitized files in `fixtures/sanitized/`.
+- **Don't force-push, and don't push to `main`.** Branch, push, open a PR.
+- **Don't touch `frontend/`.** It is frozen. Don't delete it either.
+- **Don't build outside the plan:** no auth, no vector store as the default, no generated CBC
+  or Session Plan, no LLM validator, no synchronous job handling, no Gradio, no CORS
+  middleware. If a task seems to need one, flag it.
+- **Don't regress TR parsing to flat text extraction.**
+- **Don't mount a UI into the FastAPI app.** The Nuxt app is its own process.
+- **Don't treat an old doc as truth.** If two docs disagree, check
+  `docs/todos/BUILD_CHECKLIST.md` and `docs/plan/PLAN.md` and tell the owner.
+
+## Where each kind of rule lives
+
+- **This file:** facts, commands and don'ts. Short, read every session.
+- **Skills:** repeatable procedures with steps (for example, a release or review checklist).
+- **Hooks:** rules that must hold every time, enforced in code. Today there is one: `ruff
+  format` after a Python edit (`.claude/settings.json`). A pre-commit check that blocks
+  sensitive files (`private/`, `.env`, real `.docx`) is not set up yet.

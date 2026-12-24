@@ -4,9 +4,9 @@ The LLM prompts for each node. Companion to `PLAN.md` §2 (the graph) and
 `TECHNICAL_DIAGRAMS.md` §7 (why the Parser works the way it does).
 
 **Status:** TR Parser is complete and usable. The CBLM Drafter is blocked on TM I/II
-reference materials — see §5 for exactly what is needed and why writing it without them
+reference materials. See §5 for exactly what is needed and why writing it without them
 would be worse than useless. **The Session Plan Drafter no longer exists** (CBLM-only
-reversal, 2026-08-22) — Session Plan is a required, parsed upload, not a generated
+reversal, 2026-08-22). Session Plan is a required, parsed upload, not a generated
 artifact; see §2.
 
 ---
@@ -15,13 +15,13 @@ artifact; see §2.
 
 | Node | Prompt? | Why |
 |---|---|---|
-| **TR Parser** | **Yes** — §1 | Structured extraction from repaired table rows |
+| **TR Parser** | **Yes**, §1 | Structured extraction from repaired table rows |
 | **CBC Parser** | **No** | `python-docx`, deterministic. CBC is a required upload, never generated (`PLAN.md` §1) |
-| **Session Plan Parser** | **No** — §2 | `pdfplumber.extract_tables()`, deterministic. Numbering and content are already literal on the page — extraction, not interpretation |
+| **Session Plan Parser** | **No**, §2 | `pdfplumber.extract_tables()`, deterministic. Numbering and content are already literal on the page, so this is extraction, not interpretation |
 | `align_sources` | No | Deterministic three-way join, no LLM |
-| Retriever | No | Few-shot lookup by default, no vector DB, no embeddings call — insurance only, not on the critical path (`PLAN.md` §1 Vector store / RAG row) |
-| **CBLM Drafter** | Yes — §3, **blocked** | Needs real CBLM section exemplars |
-| **Validator** | **No** — §4 | Structural checks in Python. Deliberately not another LLM call |
+| Retriever | No | Few-shot lookup by default, no vector DB, no embeddings call. Insurance only, not on the critical path (`PLAN.md` §1 Vector store / RAG row) |
+| **CBLM Drafter** | Yes, §3, **blocked** | Needs real CBLM section exemplars |
+| **Validator** | **No**, §4 | Structural checks in Python. Deliberately not another LLM call |
 
 Two of six pipeline nodes make LLM calls (TR Parser, CBLM Drafter). That is the design
 working: every node that *can* be deterministic *is* deterministic, which is what keeps a
@@ -29,10 +29,10 @@ run inside a free tier.
 
 ---
 
-## 1. TR Parser — complete
+## 1. TR Parser: complete
 
 Runs **after** `pdfplumber.extract_tables()` and the whitespace-repair pass. Its input is
-repaired table rows, never raw page text — the column boundary is the whole point
+repaired table rows, never raw page text. The column boundary is the whole point
 (`TECHNICAL_DIAGRAMS.md` §7).
 
 ### Contract
@@ -85,7 +85,7 @@ RULES
 
 3. Never move a performance criterion from one element to another. If you are unsure
    which element a criterion belongs to, attach it to the nearest preceding element in
-   the row order. Do not redistribute criteria to make elements look evenly sized —
+   the row order. Do not redistribute criteria to make elements look evenly sized.
    real TESDA elements have uneven criteria counts.
 
 4. ELEMENT rows become learning outcomes. Assign lo_id as "LO-1", "LO-2", ... in the
@@ -93,7 +93,7 @@ RULES
 
 5. PERFORMANCE CRITERIA cells often contain several criteria in one cell, separated by
    line breaks or leading bullets/dashes. Split them into separate entries on those
-   boundaries only. Do not split on sentence boundaries — a single criterion frequently
+   boundaries only. Do not split on sentence boundaries. A single criterion frequently
    spans multiple sentences.
 
 6. The EVIDENCE GUIDE section has four known sub-sections: critical aspects of
@@ -103,7 +103,7 @@ RULES
 
 7. Text may still contain spacing damage from the source PDF, for example "Pre pared"
    or "preven tive". Repair obvious intra-word splits when transcribing. Do not change
-   anything else — no capitalisation, punctuation, or terminology changes.
+   anything else: no capitalisation, punctuation, or terminology changes.
 
 8. Return only valid JSON matching the schema. No commentary, no markdown fences.
 
@@ -127,7 +127,7 @@ Extract into the TRData schema.
   paraphrase by default, and paraphrased regulatory text is the failure that makes the whole
   output unusable for an assessor.
 - **Rule 3 exists because of the specific silent failure** documented in
-  `TECHNICAL_DIAGRAMS.md` §7 — criteria attaching to the wrong element. It also names the
+  `TECHNICAL_DIAGRAMS.md` §7: criteria attaching to the wrong element. It also names the
   distortion an LLM will otherwise reach for: evening out the counts.
 - **Rule 5 exists because** criteria commonly run to two or three sentences; splitting on
   sentences fragments them into nonsense.
@@ -143,15 +143,15 @@ different questions, and only the second one matters.
 
 ---
 
-## 2. Session Plan Parser — no prompt needed
+## 2. Session Plan Parser: no prompt needed
 
 **Reversed 2026-08-22.** There is no Session Plan Drafter. Session Plan is a required
 upload, parsed deterministically (`pdfplumber.extract_tables()`, no LLM) into `TopicRow`
-(number, content, subtopics) per LO — see `CBC_DOMAIN_RULES.md` §9 for the observed
+(number, content, subtopics) per LO. See `CBC_DOMAIN_RULES.md` §9 for the observed
 column structure and the canonical `1.1.1` numbering. `draft_cblm` (§3) reads this list;
 it never drafts, derives, or renumbers a Session Plan.
 
-**What this section used to block on — now largely resolved:** the old blocker here was
+**What this section used to block on, now largely resolved:** the old blocker here was
 exactly the item requested in §5.1 below (a real Session Plan, because the form matters
 more than any prompt could guess). `reference/SAMPLE-session-plan.pdf` fills that role
 now. What's still open is build-time, not prompt-writing: confirm the parser's table
@@ -160,9 +160,9 @@ items).
 
 ---
 
-## 3. CBLM Drafter — blocked
+## 3. CBLM Drafter: blocked
 
-**Contract:** four sections per LO — Information Sheet, Task/Job/Operation Sheet, Self-Check,
+**Contract:** four sections per LO (Information Sheet, Task/Job/Operation Sheet, Self-Check,
 Answer Key. Each is a separate call with its own prompt and its own retrieval filter
 (`TECHNICAL_DIAGRAMS.md` §6: Task Sheet queries retrieve Task Sheet exemplars, never generic
 similarity).
@@ -170,11 +170,11 @@ similarity).
 **One design note that holds regardless of materials:** the Self-Check and Answer Key must be
 generated **together, in one call**, or as a strictly ordered pair with the Answer Key receiving
 the Self-Check verbatim. Generating them independently produces answers that do not correspond to
-the questions — a failure that looks fine until a trainee uses it.
+the questions, a failure that looks fine until a trainee uses it.
 
 ---
 
-## 4. Validator — deterministic, not a prompt
+## 4. Validator: deterministic, not a prompt
 
 `PLAN.md` §1 and §2 make this Python, not an LLM call. That decision is right and should hold:
 
@@ -184,8 +184,8 @@ the questions — a failure that looks fine until a trainee uses it.
 - Self-Check question count equals Answer Key answer count
 - no criterion text appears under an LO it does not belong to
 
-A validator that is itself an LLM can hallucinate a pass, and then the retry edge — the graded
-artifact — is checking nothing. Determinism here is what makes the retry meaningful.
+A validator that is itself an LLM can hallucinate a pass, and then the retry edge (the graded
+artifact) is checking nothing. Determinism here is what makes the retry meaningful.
 
 ---
 
@@ -193,16 +193,16 @@ artifact — is checking nothing. Determinism here is what makes the retry meani
 
 To write §3 properly, in rough order of value:
 
-1. ~~One real Session Plan~~ **In progress** — `reference/SAMPLE-session-plan.pdf` covers
+1. ~~One real Session Plan~~ **In progress.** `reference/SAMPLE-session-plan.pdf` covers
    this (the parser still needs verifying against it once it's added; see §2). Session
    Plan is no longer a prompt-writing blocker, since there's no Session Plan prompt to
-   write — it unblocked *parsing*, not drafting.
-2. **One complete CBLM section set for a single LO** — Information Sheet, Task Sheet, Self-Check,
+   write. It unblocked *parsing*, not drafting.
+2. **One complete CBLM section set for a single LO**: Information Sheet, Task Sheet, Self-Check,
    Answer Key. One good LO beats five partial ones.
 3. **The blank CBLM TESDA template(s)** (`.docx`) if you have them. These are also the M6
    export dependency already flagged in `PLAN.md` §5, so sourcing them unblocks two
-   milestones at once. (No longer a Session Plan template — CBLM is the only export.)
-4. **The TM I/II reference** for how CBLM development is assessed, if you have it — the
+   milestones at once. (No longer a Session Plan template. CBLM is the only export.)
+4. **The TM I/II reference** for how CBLM development is assessed, if you have it: the
    evaluation criteria tell me what the prompts must guarantee.
 
 **Why I will not draft these from general knowledge.** I know the CBLM section names and the

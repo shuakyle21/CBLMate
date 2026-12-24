@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CBLMate: chat interface mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Public+Sans:ital,wght@0,400..700;1,400&display=swap">
+<style>
+/* Look follows chat-template.nuxt.dev: zinc neutrals, one blue accent, inset panels. */
+:root {
+  color-scheme: dark;
+  --bg: #09090B; --surface: #141416; --raised: #1B1B1E; --alt: #242427;
+  --border: #27272A; --border-strong: #52525B;
+  --text: #FAFAFA; --text-2: #A1A1AA; --inv: #FAFAFA; --on-inv: #18181B; --inv-hover: #D4D4D8;
+  --blue: #51A2FF; --blue-lt: rgba(81,162,255,.12); --blue-dk: #8EC5FF;
+  --green: #4ADE80; --green-lt: rgba(74,222,128,.10); --green-dk: #86EFAC;
+  --amber: #FBBF24; --amber-lt: rgba(251,191,36,.10); --amber-dk: #FCD34D;
+  --red: #F87171; --red-lt: rgba(248,113,113,.10); --red-dk: #FCA5A5;
+  --sans: 'Public Sans', system-ui, sans-serif; --mono: 'Geist Mono', ui-monospace, monospace;
+  --ring: rgba(250,250,250,.18); --out: cubic-bezier(.23,1,.32,1); --pop: 0 12px 32px rgba(0,0,0,.45);
+}
+.light {
+  color-scheme: light;
+  --bg: #F4F4F5; --surface: #FFFFFF; --raised: #F8F8F9; --alt: #F0F0F2;
+  --border: #E4E4E7; --border-strong: #A1A1AA;
+  --text: #18181B; --text-2: #5F5F69; --inv: #18181B; --on-inv: #FFFFFF; --inv-hover: #3F3F46;
+  --blue: #155DFC; --blue-lt: #EFF6FF; --blue-dk: #1447E6;
+  --green: #15803D; --green-lt: #F0FDF4; --green-dk: #166534;
+  --amber: #B45309; --amber-lt: #FFFBEB; --amber-dk: #92400E;
+  --red: #DC2626; --red-lt: #FEF2F2; --red-dk: #991B1B;
+  --ring: rgba(24,24,27,.14); --pop: 0 12px 32px rgba(24,24,27,.14);
+}
+*, *::before, *::after { box-sizing: border-box; }
+.light .run[aria-current], .light .nav[aria-current], .light .mockbar button[aria-pressed=true] { background: #E4E4E7; }
+html, body { height: 100%; margin: 0; } html { interpolate-size: allow-keywords; }
+body { display: flex; flex-direction: column; background: var(--bg); overflow: hidden; }
+button, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; padding: 0; text-align: left; }
+button:disabled { cursor: not-allowed; }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 1px; }
+h1, h2, h3, h4, p, ul, ol { margin: 0; }
+h1, h2, h3, h4 { text-wrap: balance; } p { text-wrap: pretty; }
+.lists, .thread, .pbody, .paper-wrap, .mockbar { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+b { font-weight: 600; }
+ul.plain { list-style: none; padding: 0; }
+.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.mono { font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
+.sub { color: var(--text-2); font-size: 13px; line-height: 18px; }
+.row { display: flex; align-items: center; gap: 8px; }
+.grow { flex: 1; min-width: 0; }
+.trunc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.c-blue, .c-green, .c-amber, .c-red, .c-mute { display: inline-flex; }
+.c-blue { color: var(--blue); } .c-green { color: var(--green); } .c-amber { color: var(--amber); } .c-red { color: var(--red); } .c-mute { color: var(--text-2); }
+
+/* mockup control bar, not part of the product */
+.mockbar { flex: none; display: flex; align-items: center; gap: 12px; padding: 6px 16px; background: var(--bg); color: var(--text-2); font: 400 12px/18px var(--sans); border-bottom: 1px dashed var(--border); overflow-x: auto; }
+.mockbar b { white-space: nowrap; font-weight: 500; }
+.mockbar .chips { display: flex; gap: 2px; }
+.mockbar button { padding: 3px 8px; border-radius: 6px; white-space: nowrap; }
+.mockbar button:hover { background: var(--raised); color: var(--text); }
+.mockbar button[aria-pressed=true] { background: var(--alt); color: var(--text); font-weight: 500; }
+.mockbar .call { margin-left: auto; white-space: nowrap; font-family: var(--mono); font-size: 11px; }
+
+/* shell */
+.app { flex: 1; min-height: 0; display: flex; gap: 12px; padding: 12px; background: var(--bg); color: var(--text); font: 400 14px/20px var(--sans); -webkit-font-smoothing: antialiased; }
+.side { flex: none; width: var(--side-w, 236px); display: flex; flex-direction: column; min-height: 0; }
+.main, .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+.main { flex: 1; min-width: 400px; }
+/* the chat and panel resize on their own, so their contents respond to them and not to the window */
+.main, .panel { container-type: inline-size; }
+.panel { flex: 0 1 auto; width: var(--panel-w, 400px); min-width: 340px; }
+.panel.wide { width: var(--canvas-w, min(720px, 48vw)); }
+/* drag handles fill the 12px gaps, so they take no space of their own */
+.grip { flex: none; width: 12px; margin: 0 -12px; display: grid; place-items: center; cursor: col-resize; touch-action: none; border-radius: 6px; }
+.grip::before { content: ''; width: 4px; height: 36px; border-radius: 99px; background: color-mix(in srgb, var(--text-2) 70%, var(--bg)); transition: transform 160ms var(--out), background-color 160ms ease; }
+.grip:focus-visible::before, .grip.on::before { background: var(--blue); transform: scaleY(1.6); }
+@media (hover: hover) and (pointer: fine) { .grip:hover::before { background: var(--blue); transform: scaleY(1.6); } }
+.grip:focus-visible { outline: 0; } /* the bar turns blue and grows instead */
+.dragging { cursor: col-resize; user-select: none; }
+.ib { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 6px; color: var(--text); flex: none; }
+.ib .i { width: 18px; height: 18px; }
+.ib:hover:not(:disabled) { background: var(--alt); }
+.ib.sm { width: 28px; height: 28px; color: var(--text-2); } .ib.sm .i { width: 16px; height: 16px; }
+.ib.sm:hover { color: var(--text); }
+
+.brand { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 4px 0 8px; font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
+.brand > .i { width: 24px; height: 24px; color: var(--blue); stroke-width: 2.25; }
+.nav { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; border-radius: 6px; color: var(--text-2); font-weight: 500; }
+.nav .i { width: 18px; height: 18px; }
+.nav:hover { color: var(--text); background: var(--raised); }
+.nav[aria-current] { color: var(--blue); background: var(--raised); } .light .nav[aria-current] { color: var(--blue-dk); }
+kbd { font: 500 11px/16px var(--sans); color: var(--text-2); }
+.lists { flex: 1; overflow-y: auto; margin-top: 12px; }
+.lists h2 { font-size: 12px; line-height: 16px; font-weight: 600; padding: 12px 8px 6px; }
+.run { display: flex; align-items: flex-start; gap: 8px; width: 100%; padding: 6px 8px; border-radius: 6px; color: var(--text-2); }
+.run .st { margin-top: 2px; }
+.run b { display: block; font-weight: 500; }
+.run small { display: block; font-size: 12px; line-height: 16px; }
+.run:hover { background: var(--raised); color: var(--text); }
+.run[aria-current] { background: var(--alt); } .run[aria-current] b { color: var(--text); }
+.st { width: 16px; height: 16px; }
+.acct { flex: none; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; margin-top: 12px; padding: 6px 14px 6px 6px; border-radius: 99px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--border); }
+.light .acct { background: var(--surface); }
+.acct:hover { background: var(--alt); }
+.acct b { display: block; font-weight: 600; } .acct small { display: block; font-size: 12px; line-height: 16px; color: var(--text-2); }
+.acct > .i { color: var(--text-2); }
+.face { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--blue-lt); color: var(--blue-dk); flex: none; } .face .i { width: 20px; height: 20px; }
+.face.sm { width: 32px; height: 32px; } .face.sm .i { width: 16px; height: 16px; }
+.mini { display: none; border-radius: 50%; margin-left: 4px; } .mini.on { display: inline-grid; }
+#menu, #models { position: fixed; inset: auto; margin: 0; width: 288px; padding: 6px; border: 1px solid var(--border); border-radius: 20px; background: var(--raised); color: var(--text); box-shadow: var(--pop); font: 400 14px/20px var(--sans); }
+#menu, #models { transform-origin: var(--from, bottom) left; opacity: 0; transform: scale(.96); transition: transform 110ms var(--out), opacity 110ms var(--out), display 110ms allow-discrete, overlay 110ms allow-discrete; }
+#menu:popover-open, #models:popover-open { opacity: 1; transform: none; transition-duration: 180ms; }
+#menu h2 { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--text-2); padding: 8px 10px 6px; }
+#menu button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 12px 6px 6px; border-radius: 14px; }
+#menu button:hover { background: var(--alt); } #menu small { display: block; font-size: 12px; line-height: 16px; color: var(--text-2); }
+#menu hr { border: 0; border-top: 1px solid var(--border); margin: 6px 10px; }
+#menu .out { padding-left: 14px; gap: 18px; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 8px; background: transparent; box-shadow: inset 0 0 0 1px var(--border); font-weight: 500; white-space: nowrap; }
+.btn:hover:not(:disabled) { background: var(--alt); }
+.btn.pri { background: var(--inv); color: var(--on-inv); box-shadow: none; }
+.btn.pri:hover:not(:disabled) { background: var(--inv-hover); }
+.btn:disabled { background: var(--alt); color: var(--text-2); box-shadow: none; }
+.btn.sm { height: 28px; padding: 0 10px; font-size: 13px; border-radius: 6px; }
+
+.head { flex: none; display: flex; align-items: center; gap: 4px; height: 56px; padding: 0 12px 0 20px; }
+.head h1 { font-size: 14px; line-height: 20px; font-weight: 600; }
+.state { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; margin: 0 8px; }
+
+/* press feedback. Transform only: render() replaces these nodes, and a colour transition would replay under the cursor. */
+.btn, .ib, .send, .pill, .acct, .mini { transition: transform 140ms var(--out); }
+.btn:active:not(:disabled), .send:active, .pill:active { transform: scale(.97); } .ib:active:not(:disabled), .mini:active { transform: scale(.94); } .acct:active { transform: scale(.985); }
+
+/* thread */
+.thread { flex: 1; overflow-y: auto; padding: 16px 24px 24px; }
+.col { max-width: 704px; margin: 0 auto; }
+.thread:has(.start) { display: flex; } .thread:has(.start) .col { flex: 1; min-width: 0; }
+.start { min-height: 100%; display: flex; flex-direction: column; justify-content: center; gap: 24px; padding: 32px 0 80px; }
+.start h1 { font-size: 36px; line-height: 40px; font-weight: 700; letter-spacing: -.015em; }
+.pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px 0 10px; border-radius: 99px; box-shadow: inset 0 0 0 1px var(--border-strong); font-size: 13px; font-weight: 500; }
+.pill:hover { background: var(--alt); } .pill .i { color: var(--blue); }
+.msg { margin-bottom: 32px; }
+.msg .body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.msg .body > .row:has(.btn) { flex-wrap: wrap; }
+.msg.user { display: flex; justify-content: flex-end; }
+.msg.user .body { max-width: 80%; background: var(--alt); border-radius: 10px; padding: 10px 14px; gap: 6px; font-size: 15px; line-height: 22px; }
+.meta { display: flex; align-items: center; gap: 8px; color: var(--text-2); font-size: 12px; line-height: 16px; }
+.lead { font-size: 16px; line-height: 26px; max-width: 70ch; }
+.card { border-radius: 10px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--border); overflow: hidden; }
+.card > .pad { padding: 14px 16px; }
+.card .foot { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--border); }
+.badge { display: inline-flex; align-items: center; gap: 4px; min-height: 22px; padding: 0 8px; border-radius: 6px; background: var(--alt); color: var(--text-2); font-size: 12px; line-height: 16px; font-weight: 500; white-space: nowrap; }
+.msg.user .badge { background: var(--surface); }
+.badge .i { width: 13px; height: 13px; }
+.badge.blue { background: var(--blue-lt); color: var(--blue-dk); }
+.badge.green { background: var(--green-lt); color: var(--green-dk); }
+.badge.amber { background: var(--amber-lt); color: var(--amber-dk); }
+.badge.red { background: var(--red-lt); color: var(--red-dk); }
+.call-out { display: flex; gap: 10px; padding: 12px 14px; border-radius: 10px; }
+.call-out .i { margin-top: 2px; }
+.call-out h2 { font-size: 15px; line-height: 20px; font-weight: 600; margin-bottom: 2px; }
+.call-out p { color: var(--text); }
+.call-out.blue { background: var(--blue-lt); color: var(--blue-dk); }
+.call-out.green { background: var(--green-lt); color: var(--green-dk); }
+.call-out.amber { background: var(--amber-lt); color: var(--amber-dk); }
+.call-out.red { background: var(--red-lt); color: var(--red-dk); }
+
+table { border-collapse: collapse; width: 100%; }
+.align th { text-align: left; font-weight: 500; font-size: 13px; color: var(--text-2); padding: 8px 10px; border-bottom: 1px solid var(--border); }
+.align td { vertical-align: top; padding: 12px 10px; border-bottom: 1px solid var(--border); }
+.align th:first-child, .align td:first-child { padding-left: 16px; }
+.align tr:last-child td { border-bottom: 0; }
+.align tr:not(.sel) td { color: var(--text-2); }
+/* Review card: the Generate action stays on screen while the rows scroll under it. clip, not hidden: hidden would capture the sticky. */
+.card.review { overflow: clip; } .card.review > .pad { padding-block: 10px; } .card.review .align td { padding-block: 8px; }
+.card.review .foot { position: sticky; bottom: -24px; z-index: 1; background: var(--raised); }
+.thread:has(.card.review) { scroll-padding-bottom: 72px; }
+.align details { color: var(--text-2); font-size: 13px; }
+.align summary { cursor: pointer; color: var(--text); line-height: 24px; }
+.align details li { list-style: none; } .align details ul { padding: 6px 0 0; }
+input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--blue); margin: 2px 0 0; }
+select { height: 36px; border: 0; border-radius: 8px; background: var(--alt); padding: 0 10px; width: 100%; margin-top: 6px; }
+/* reasoning toggle on chat replies */
+.think > summary { display: flex; width: fit-content; max-width: 100%; align-items: center; gap: 6px; min-height: 24px; cursor: pointer; list-style: none; color: var(--text-2); font-size: 13px; font-weight: 500; }
+.think > summary::-webkit-details-marker { display: none; } .think > summary:hover { color: var(--text); }
+.think .chev { transition: transform 200ms var(--out); } .think[open] .chev { transform: rotate(180deg); }
+.think > p { padding: 4px 0 0 22px; max-width: 70ch; color: var(--text-2); font-size: 13px; line-height: 20px; }
+.lochip { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--blue-dk); white-space: nowrap; margin-right: 2px; }
+
+.bar { height: 4px; border-radius: 99px; background: var(--alt); overflow: hidden; }
+.bar i { display: block; width: 100%; height: 100%; border-radius: 99px; background: var(--blue); }
+.bar.green i { background: var(--green); } .bar.amber i { background: var(--amber); } .bar.red i { background: var(--red); }
+.bar.live i { position: relative; overflow: hidden; }
+.bar.live i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .5), transparent); transform: translateX(-100%); animation: sweep 1.4s ease-in-out infinite; }
+@keyframes sweep { to { transform: translateX(100%); } }
+.spin svg { animation: spin 900ms linear infinite; } @keyframes spin { to { transform: rotate(360deg); } }
+
+.lo { border-radius: 10px; box-shadow: inset 0 0 0 1px var(--border); overflow: hidden; }
+.lo + .lo { margin-top: 8px; }
+.lo > summary { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px; cursor: pointer; list-style: none; font-weight: 500; }
+.lo > summary:hover { background: var(--raised); }
+.lo > summary::-webkit-details-marker { display: none; }
+.lo > summary .chev { transition: transform 200ms var(--out); color: var(--text-2); } .lo[open] > summary .chev { transform: rotate(180deg); }
+.secs { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; padding: 2px 12px 12px; }
+.sec { display: flex; align-items: center; gap: 10px; border-radius: 8px; padding: 8px 8px 8px 12px; background: var(--raised); min-height: 44px; }
+.sec:not(.miss):hover { background: var(--alt); }
+.sec > .i { color: var(--text-2); }
+.sec .open { flex: 1; min-width: 0; min-height: 32px; font-weight: 500; }
+.sec.miss { grid-column: 1 / -1; } .sec.miss > .i { color: var(--red); }
+
+.cite { display: inline-block; font-size: 11px; line-height: 16px; font-weight: 600; padding: 0 5px; margin: 0 1px; border-radius: 5px; background: var(--blue-lt); color: var(--blue-dk); vertical-align: 1px; white-space: nowrap; font-family: var(--sans); }
+.cite:hover { box-shadow: inset 0 0 0 1px var(--blue); }
+#trace { outline: 0; transform-origin: var(--from, top) left; transition: transform 160ms var(--out), opacity 160ms var(--out), display 110ms allow-discrete; position: fixed; z-index: 20; width: 320px; background: var(--raised); color: var(--text); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--pop); padding: 14px 16px; font: 400 14px/20px var(--sans); }
+#trace dt { font-size: 12px; line-height: 16px; color: var(--text-2); } #trace dd { margin: 2px 0 10px; } #trace dl { margin: 0; } #trace dd:last-child { margin-bottom: 0; }
+
+/* prompt box */
+.composer { flex: none; position: relative; padding: 0 24px 16px; }
+.composer::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 24px; background: linear-gradient(transparent, var(--surface)); pointer-events: none; }
+.comp { display: block; border-radius: 10px; background: var(--raised); box-shadow: 0 0 0 1px var(--border); padding: 10px 10px 8px; }
+.comp.row { display: flex; padding: 8px 14px 8px 8px; }
+.comp:focus-within { box-shadow: 0 0 0 1px var(--text), 0 0 0 4px var(--ring); }
+.comp textarea { display: block; width: 100%; border: 0; resize: none; outline: 0; background: none; height: 32px; padding: 4px 6px; font-size: 16px; line-height: 22px; }
+.comp textarea::placeholder { color: var(--text-2); opacity: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.comp .idle { padding: 4px 6px 8px; font-size: 16px; line-height: 22px; color: var(--text-2); }
+.send { width: 32px; height: 32px; border-radius: 8px; background: var(--inv); color: var(--on-inv); display: grid; place-items: center; flex: none; }
+.send:hover { background: var(--inv-hover); }
+.model { display: inline-flex; align-items: center; gap: 6px; flex: none; max-width: 200px; height: 28px; padding: 0 8px; border-radius: 6px; font-size: 12px; }
+.model:hover { background: var(--alt); } .model .i { width: 14px; height: 14px; color: var(--text-2); flex: none; }
+#models { width: 240px; transform-origin: bottom right; }
+#models input { width: 100%; height: 36px; padding: 0 10px; margin-bottom: 4px; border: 0; border-bottom: 1px solid var(--border); background: none; color: var(--text); font: inherit; outline: 0; }
+#models input:focus { border-bottom-color: var(--blue); } #models input::placeholder { color: var(--text-2); }
+#models ul { list-style: none; margin: 0; padding: 0; max-height: 220px; overflow-y: auto; }
+#models li { padding: 6px 10px; } #models .grp { font-size: 12px; font-weight: 600; color: var(--text-2); }
+#models [role=option] { display: flex; justify-content: space-between; align-items: center; min-height: 32px; border-radius: 10px; cursor: pointer; }
+#models [role=option] .i { width: 16px; height: 16px; visibility: hidden; } #models [aria-selected=true] .i { visibility: visible; }
+#models .on { background: var(--alt); } #models .none { padding: 16px 10px; color: var(--text-2); }
+.atts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; margin-bottom: 8px; }
+.att { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; background: var(--alt); }
+.att.bad { background: var(--red-lt); color: var(--red-dk); } .att.bad .sub { color: var(--red-dk); }
+
+/* right panel */
+.tabs { flex: none; display: flex; align-items: center; gap: 2px; height: 56px; padding: 0 12px; }
+.tabs button[role=tab] { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 6px; color: var(--text-2); font-weight: 500; white-space: nowrap; }
+.tabs button[role=tab]:hover { color: var(--text); }
+.tabs button[aria-selected=true] { color: var(--text); background: var(--alt); }
+.tablist { display: flex; gap: 2px; } .tabs .ib { margin-left: auto; }
+.n { font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; color: var(--text-2); font-weight: 500; }
+.pbody { flex: 1; overflow-y: auto; padding: 4px 16px 16px; }
+.pbody.flush { padding: 0; display: flex; flex-direction: column; overflow: hidden; }
+.pbody .card { background: transparent; }
+.sect { margin-bottom: 24px; } .sect > h2 { font-size: 14px; line-height: 20px; font-weight: 600; } .sect > .sub { margin-bottom: 10px; }
+.file { display: flex; align-items: center; gap: 10px; padding: 9px 12px; }
+.file + .file { border-top: 1px solid var(--border); }
+.file > button.grow { min-height: 28px; } .file > .i { color: var(--text-2); } .file.miss > .i { color: var(--red); }
+.lgroup { padding: 10px 12px 6px; font-weight: 500; } * + .lgroup { border-top: 1px solid var(--border); }
+.seg { display: flex; gap: 16px; margin: 0 4px 16px; border-bottom: 1px solid var(--border); }
+.seg button { height: 34px; color: var(--text-2); font-weight: 500; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.seg button[aria-pressed=true] { color: var(--text); border-color: var(--blue); }
+.pbody .card.pad { padding: 12px 14px; background: var(--raised); margin-bottom: 16px; }
+.stage { margin-bottom: 8px; }
+.stage > summary { display: flex; align-items: center; gap: 6px; cursor: pointer; list-style: none; font-size: 13px; font-weight: 600; padding: 7px 4px; border-radius: 6px; }
+.stage > summary:hover { background: var(--raised); }
+.stage > summary::-webkit-details-marker { display: none; }
+.stage > summary .i { width: 14px; height: 14px; color: var(--text-2); transform: rotate(-90deg); transition: transform 200ms var(--out); } .stage[open] > summary .i { transform: none; }
+.stage > summary span { margin-left: auto; font-size: 12px; font-weight: 400; color: var(--text-2); }
+.stage .card { box-shadow: none; border-radius: 0; }
+.act { width: 100%; border-radius: 6px; }
+.act > summary, .act.flat { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 2px 8px 2px 4px; }
+.act > summary { cursor: pointer; list-style: none; border-radius: 6px; } .act > summary::-webkit-details-marker { display: none; }
+.act > summary:hover { background: var(--raised); }
+.act.on { background: var(--blue-lt); }
+.act pre { margin: 2px 0 8px 30px; padding: 10px 12px; background: var(--raised); border-radius: 8px; font: 400 12px/18px var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text-2); }
+.pulse { animation: pulse 2s ease-in-out infinite; } @keyframes pulse { 50% { opacity: .35; } }
+.kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; box-shadow: none; border-radius: 0; } .kpis div { padding: 12px; background: var(--raised); border-radius: 8px; }
+.kpis b { display: block; font-size: 20px; line-height: 26px; font-weight: 700; font-variant-numeric: tabular-nums; } .kpis .sub { font-size: 12px; line-height: 16px; }
+.crit { display: flex; gap: 10px; padding: 6px 12px; align-items: flex-start; } .crit .i { margin-top: 2px; }
+.none { text-align: center; padding: 72px 24px; } .none .i { width: 28px; height: 28px; color: var(--border-strong); } .none h2 { font-size: 15px; font-weight: 600; margin: 10px 0 4px; } .none p { max-width: 300px; margin: 0 auto; }
+
+.ctop { flex: none; display: flex; align-items: center; gap: 6px; padding: 5px 16px 10px 12px; }
+.tools { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: 0 16px; padding: 4px; border-radius: 8px; background: var(--raised); }
+.tools button { min-width: 28px; height: 28px; padding: 0 5px; border-radius: 6px; display: grid; place-items: center; font-weight: 500; font-size: 13px; color: var(--text-2); }
+.tools button:hover { background: var(--alt); color: var(--text); } .tools hr { width: 1px; height: 16px; border: 0; background: var(--border); margin: 0 5px; }
+.tools button[aria-pressed=true] { background: var(--blue-lt); color: var(--blue-dk); } .tools button:disabled { opacity: .4; }
+.paper[contenteditable] { caret-color: var(--blue); } .paper .fx { font-style: italic; }
+ul.issues { flex: none; max-height: 112px; overflow-y: auto; padding: 10px 16px; border-top: 1px solid var(--border); background: var(--amber-lt); color: var(--amber-dk); font-size: 13px; line-height: 18px; } .issues li { display: flex; gap: 8px; } .issues li + li { margin-top: 4px; }
+/* The page. Sizes are the 2026 Style Specification Matrix in real units (mm, in, pt); --zoom only scales it on screen.
+   It is white paper in both themes. Font, size and spacing come from page settings, limited to what the matrix allows. */
+.fit { flex: none; display: flex; align-items: center; gap: 4px; padding: 6px 16px; font-size: 12px; line-height: 16px; color: var(--text-2); } .fit button { padding: 4px 8px; border-radius: 6px; font-weight: 500; white-space: nowrap; } .fit button:hover { background: var(--raised); } .fit button[aria-pressed=true] { background: var(--alt); color: var(--text); }
+.paper-wrap { flex: 1; overflow: auto; padding: 16px; background: var(--bg); }
+.a4 { zoom: var(--zoom, 1); position: relative; display: flex; flex-direction: column; width: 210mm; min-height: calc(2in + var(--pages, 1) * (297mm - 2in)); margin: 0 auto; padding: 0 1in; background: #FFF; color: #000; --text-2: #3F3F46; box-shadow: 0 0 0 1px var(--border), 0 2px 10px rgba(0,0,0,.18); font-family: var(--page-font); }
+/* Reading view: when a whole page would shrink below 60%, show the text at full size without the page around it. */
+.a4.read { width: auto; min-height: 100%; padding: 0 16px; } .a4.read .hf { min-height: 0; } .a4.read .paper figure { width: auto; max-width: 10cm; } .a4.read .paper figure div { height: auto; aspect-ratio: 4 / 3; }
+.a4:has(.paper:focus) { box-shadow: 0 0 0 calc(2px / var(--zoom, 1)) var(--blue); }
+.paper { outline: 0; font-size: var(--page-size); line-height: var(--page-line); text-align: justify; padding: 4mm 0; }
+.hf { display: flex; justify-content: space-between; align-items: center; gap: 4px 16px; min-height: 1in; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 10pt; line-height: 1.3; color: var(--text-2); }
+.hf.foot { border: 0; border-top: 1px solid var(--border); margin-top: auto; } .hf span { overflow-wrap: anywhere; } .hf > :last-child { text-align: right; } .hf img { display: block; height: 40px; max-width: 120px; object-fit: contain; }
+.hf .who { display: flex; align-items: center; gap: 10px; text-align: left; } .hf .extra { display: block; }
+.hf.center { flex-direction: column; justify-content: center; text-align: center; } .hf.center > :last-child { text-align: center; } .hf.center .who { flex-direction: column; text-align: center; gap: 4px; }
+/* marked in the side margins only, so the line never crosses text */
+.brk { position: absolute; left: 0; right: 0; height: 2px; pointer-events: none; background: linear-gradient(90deg, #A1A1AA .8in, transparent .8in calc(100% - .8in), #A1A1AA calc(100% - .8in)); } .brk span { position: absolute; right: 8px; top: 4px; font: 500 11px/14px var(--sans); color: var(--text-2); }
+#hdr { width: min(560px, calc(100vw - 24px)); max-width: none; max-height: calc(100vh - 24px); overflow-y: auto; }
+#hdr p { margin-bottom: 14px; } #hdr .sheet { border-radius: 8px; background: #FFF; color: #000; box-shadow: inset 0 0 0 1px var(--border); margin-bottom: 18px; } #hdr .hf { margin: 0 16px; min-height: 52px; font-size: 12px; } #hdr select { height: 36px; font: 400 14px/20px var(--sans); }
+#hdr .lines { display: grid; gap: 7px; padding: 14px 16px; } #hdr .lines i { height: 5px; border-radius: 9px; background: var(--border); } #hdr .lines i:last-child { width: 62%; }
+#hdr .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 20px; } #hdr .full { grid-column: 1 / -1; }
+#hdr label, #hdr legend, #hdr .cap { font-weight: 500; font-size: 13px; line-height: 18px; padding: 0; } #hdr fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+#hdr input:is([type=text], [type=date]) { display: block; width: 100%; height: 36px; margin-top: 6px; padding: 0 10px; border: 0; border-radius: 8px; background: var(--alt); color: inherit; font: 400 14px/20px var(--sans); } #hdr input:user-invalid { box-shadow: 0 0 0 1px var(--red); }
+#hdr .pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-top: 8px; } #hdr .pick label { display: flex; align-items: center; gap: 8px; font-weight: 400; font-size: 14px; } #hdr input[type=radio] { width: 16px; height: 16px; margin: 0; accent-color: var(--blue); }
+#hdr .trio { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 14px; } #hdr .pick.files { gap: 8px; } #hdr .err { color: var(--red-dk); font-size: 13px; line-height: 18px; margin: 6px 0 0; } #hdr .acts { flex-wrap: wrap; } #hdr-reset { margin-right: auto; }
+@media (max-width: 520px) { #hdr { padding: 16px; } #hdr .fields { grid-template-columns: minmax(0, 1fr); } }
+.paper :is(h2, h3, h4) { font-weight: 700; line-height: 1.25; text-align: left; } .paper h2 { font-size: 16pt; margin-bottom: 6pt; } .paper h3 { font-size: 14pt; margin-bottom: 12pt; } .paper h4 { font-size: 12pt; margin: 14pt 0 6pt; }
+.paper p { margin: 0 0 8pt; text-wrap: wrap; } .paper ul, .paper ol { margin: 0 0 8pt; padding-left: 24pt; } .paper li { margin-bottom: 3pt; }
+.paper td, .paper th { border: 1px solid #52525B; padding: 4pt 6pt; text-align: left; vertical-align: top; font-weight: 400; } .paper th { font-weight: 700; white-space: nowrap; } .paper table { margin-bottom: 10pt; }
+.paper figure { margin: 6pt auto 12pt; width: 10cm; } .paper figure div { height: 7.5cm; display: grid; place-items: center; border: 1px solid #A1A1AA; color: var(--text-2); padding: 12px; text-align: center; } .paper figcaption { margin-top: 4pt; text-align: center; }
+.paper .ai { margin: 16pt 0 0; font-style: italic; }
+.paper .cite { position: relative; font-size: calc(11px / var(--zoom, 1)); line-height: 1.4; text-align: left; } .paper .cite::after { content: ''; position: absolute; inset: calc(-4px / var(--zoom, 1)) -1px; }
+.paper ol.mc > li { margin-bottom: 8pt; } .paper ol.mc span { display: block; text-align: left; } .paper ol.mc i { display: inline-block; font-style: normal; margin-right: 12pt; }
+
+.cfoot { flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--border); }
+
+.err summary { cursor: pointer; color: var(--text-2); line-height: 24px; }
+.err pre { margin: 10px 0 0; padding: 14px; max-height: 240px; overflow: auto; background: var(--raised); border-radius: 8px; font: 400 12px/18px var(--mono); white-space: pre-wrap; }
+dialog { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); box-shadow: var(--pop); padding: 24px; max-width: 440px; color: var(--text); font: 400 14px/20px var(--sans); }
+dialog, dialog::backdrop { opacity: 0; transition: transform 130ms var(--out), opacity 130ms var(--out), display 130ms allow-discrete, overlay 130ms allow-discrete; } dialog { transform: scale(.97); }
+dialog[open], dialog[open]::backdrop { opacity: 1; transition-duration: 200ms; } dialog[open] { transform: none; }
+dialog::backdrop { background: rgba(9,9,11,.6); } dialog h2 { font-size: 18px; line-height: 24px; margin-bottom: 8px; } dialog p { color: var(--text-2); margin-bottom: 20px; } dialog .row { justify-content: flex-end; }
+/* search modal: a combobox over a listbox. Reuses the dialog's own enter and exit transition. */
+#find { width: min(560px, calc(100vw - 32px)); max-width: none; padding: 0; margin: 12vh auto auto; overflow: hidden; }
+#find .q { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 16px; border-bottom: 1px solid var(--border); }
+#find .q:focus-within { border-bottom-color: var(--blue); }
+#find .q .i { width: 18px; height: 18px; color: var(--text-2); flex: none; }
+#find input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: var(--text); font: 400 15px/24px var(--sans); }
+#find input::placeholder { color: var(--text-2); }
+#find ul { list-style: none; margin: 0; padding: 6px; max-height: min(340px, 50vh); overflow-y: auto; }
+#find .grp { padding: 10px 10px 4px; font: 600 12px/16px var(--sans); color: var(--text-2); }
+#find [role=option] { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 6px; color: var(--text-2); cursor: pointer; }
+#find [role=option] .i { width: 16px; height: 16px; flex: none; }
+#find [role=option] b { color: var(--text); font-weight: 500; }
+#find [role=option] small { margin-left: auto; padding-left: 12px; font-size: 12px; white-space: nowrap; }
+#find [aria-selected=true] { background: var(--raised); color: var(--text); box-shadow: inset 2px 0 0 var(--blue); }
+#find .none { padding: 28px 16px; text-align: center; color: var(--text-2); }
+#find .foot { display: flex; gap: 16px; padding: 8px 16px; border-top: 1px solid var(--border); color: var(--text-2); font-size: 12px; line-height: 16px; }
+#find .foot kbd { padding: 0 4px; border: 1px solid var(--border); border-radius: 4px; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#toast { position: fixed; bottom: 24px; left: 50%; transform: translate(-50%, 100%); z-index: 30; background: var(--inv); color: var(--on-inv); border-radius: 8px; padding: 9px 14px; font: 500 13px/18px var(--sans); opacity: 0; pointer-events: none; transition: transform 140ms var(--out), opacity 140ms var(--out); max-width: 90vw; }
+#toast.on { opacity: 1; transform: translate(-50%, 0); transition-duration: 220ms; }
+[hidden] { display: none !important; }
+
+
+/* Motion. render() rebuilds the page, so what moves between two states is in motion() in the script; this is the rest.
+   html.kb is set while the keyboard is in use: keyboard actions never wait for an animation. */
+details::details-content { block-size: 0; overflow: clip; transition: block-size 200ms var(--out), content-visibility 200ms allow-discrete; }
+details[open]::details-content { block-size: auto; }
+.agents, .tablist, .seg { position: relative; isolation: isolate; }
+.ghost { position: absolute; z-index: -1; border-radius: 6px; pointer-events: none; }
+#trace[hidden] { opacity: 0; transform: scale(.97); pointer-events: none; transition-duration: 110ms; }
+
+/* narrow windows: the asides become drawers over the chat. Breakpoints match NARROW and TIGHT in the script. */
+@media (max-width: 1180px) {
+  .grip#grip-side { display: none; }
+  .side { position: fixed; z-index: 12; left: 12px; top: 49px; bottom: 12px; width: min(300px, calc(100vw - 24px)); padding: 8px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface); box-shadow: var(--pop); transition: transform 220ms var(--out), opacity 220ms var(--out), display 160ms allow-discrete; }
+  .side[hidden] { opacity: 0; transform: translateX(-16px); pointer-events: none; transition-duration: 160ms; }
+  .panel { width: var(--panel-w, 380px); }
+}
+@media (max-width: 900px) {
+  .grip#grip-panel { display: none; } .main { min-width: 0; }
+  .panel, .panel.wide { position: fixed; z-index: 10; right: 12px; top: 49px; bottom: 12px; width: min(440px, calc(100vw - 24px)); min-width: 0; box-shadow: var(--pop); transition: transform 220ms var(--out), opacity 220ms var(--out), display 160ms allow-discrete; }
+}
+@media (max-width: 900px) { .panel[hidden] { opacity: 0; transform: translateX(16px); pointer-events: none; transition-duration: 160ms; } }
+@container (max-width: 520px) {
+  .thread, .composer { padding-left: 14px; padding-right: 14px; } .head { padding-left: 14px; }
+  .start h1 { font-size: 28px; line-height: 34px; } .card .foot { flex-wrap: wrap; } .card .foot .grow { flex-basis: 200px; }
+  .sec.miss { flex-wrap: wrap; } .sec.miss .grow { flex-basis: 160px; }
+  .tabs { padding: 0 8px; } .tabs button[role=tab] { padding: 0 8px; } .paper-wrap { padding: 10px; } .ctop { flex-wrap: wrap; } .ctop b { flex-basis: calc(100% - 48px); }
+}
+@container (max-width: 400px) {
+  .ctop .btn .i, .cfoot .badge { display: none; } .tools { gap: 0; } .tools button { min-width: 0; width: 24px; padding: 0; } .tools hr { margin: 0 1px; }
+  /* no room for title and status: the status stays, the project name is also in the sidebar */
+  /* title above status; every other item spans both rows */
+  .head:has(h1) { display: grid; grid-auto-flow: column; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; } .head:has(h1) > * { grid-row: 1 / 3; }
+  .head > .grow:has(h1) { grid-area: 1 / 2; } .head > .grow:first-child:has(h1) { grid-column: 1 / 3; } .head > .grow > h1 { font-size: 14px; line-height: 20px; }
+  .head:has(h1) > .state { grid-area: 2 / 2; margin: 0; font-size: 12px; line-height: 16px; overflow: hidden; } .state .i { width: 14px; height: 14px; }
+  #ask .sub { visibility: hidden; }
+}
+@container (max-width: 360px) { .head:has(h1) > .state { font-size: 11px; } .head:has(h1) > .state > :first-child { display: none; } .tabs .n, .cfoot .badge { display: none; } .ctop .btn { padding: 0 8px; } .kpis div { padding: 10px 8px; } }
+@starting-style {
+  #trace { opacity: 0; transform: scale(.97); } #menu:popover-open, #models:popover-open { opacity: 0; transform: scale(.96); }
+  dialog[open] { opacity: 0; transform: scale(.97); } dialog[open]::backdrop { opacity: 0; }
+}
+@media (max-width: 1180px) { @starting-style { .side { opacity: 0; transform: translateX(-16px); } } }
+@media (max-width: 900px) { @starting-style { .panel { opacity: 0; transform: translateX(16px); } } }
+.align { min-width: 520px; } .scrollx { overflow-x: auto; }
+/* Narrow chat: stack each row so the Session Plan column, which carries the unmatched warning, is never scrolled out of view. */
+@container (max-width: 560px) {
+  .align { min-width: 0; } .align thead { display: none; }
+  .align tr { display: grid; grid-template-columns: 40px minmax(0, 1fr); row-gap: 6px; padding: 10px 16px 12px 0; border-bottom: 1px solid var(--border); }
+  .align tbody tr:last-child { border-bottom: 0; }
+  .card.review .align td { padding: 0; border: 0; } .card.review .align td:first-child { grid-row: span 3; padding-left: 16px; }
+  .align td[data-label]::before { content: attr(data-label); display: block; color: var(--text-2); font-size: 12px; line-height: 16px; }
+}
+.kb :is(.side, .panel, #menu, #models, #trace, dialog, .chev, .stage > summary .i), .kb dialog::backdrop, .kb details::details-content { transition-duration: 0s; }
+/* reduced motion keeps the fades and drops the movement */
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition-property: opacity, background-color, display, overlay !important; } details::details-content { transition: none; } .btn:active, .ib:active, .send:active, .pill:active, .mini:active, .acct:active { transform: none !important; } }
+</style>
+</head>
+<body>
+
+<nav class="mockbar" aria-label="Mockup controls">
+  <b>Mockup state</b><div class="chips" id="scenes"></div>
+  <b>Scope</b><div class="chips" id="scopes"></div>
+  <span class="call" id="call" aria-live="polite"></span>
+</nav>
+
+<div class="app" id="app">
+  <aside class="side" id="side" aria-label="Runs"></aside>
+  <div class="grip" id="grip-side" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="side" aria-label="Resize sidebar" title="Drag to resize, double-click to reset"></div>
+  <main class="main">
+    <header class="head" id="head"></header>
+    <div class="thread" id="thread"><div class="col" id="col"></div></div>
+    <div class="composer" id="cwrap"><div class="col" id="composer"></div></div>
+  </main>
+  <div class="grip" id="grip-panel" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="panel" aria-label="Resize side panel" title="Drag to resize, double-click to reset"></div>
+  <aside class="panel" id="panel" aria-label="Run panel"></aside>
+</div>
+
+<div id="trace" role="dialog" aria-label="Traceability" hidden></div>
+<div id="toast" role="status"></div>
+<div id="announce" class="sr" role="status"></div>
+<div id="menu" popover aria-label="Account"></div>
+<div id="models" popover aria-label="AI model">
+  <input id="model-q" role="combobox" aria-expanded="true" aria-controls="model-list" aria-autocomplete="list" aria-label="Search models" placeholder="Search models" autocomplete="off" spellcheck="false">
+  <ul id="model-list" role="listbox" aria-label="Models"></ul>
+</div>
+<dialog id="find" aria-label="Search">
+  <div class="q"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M21 21l-6-6"/></svg>
+    <input id="find-q" role="combobox" aria-expanded="true" aria-controls="find-list" aria-autocomplete="list" aria-label="Search runs and states" placeholder="Search runs, states and actions" autocomplete="off" spellcheck="false"></div>
+  <ul id="find-list" role="listbox" aria-label="Results"></ul>
+  <div class="foot" aria-hidden="true"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> select</span><span><kbd>Esc</kbd> close</span></div>
+  <div class="vh" id="find-n" role="status"></div>
+</dialog>
+<dialog id="hdr" aria-labelledby="hdr-h"></dialog>
+<dialog id="rerun" aria-labelledby="rr-h"><h2 id="rr-h">Re-run generation?</h2><p id="rr-p"></p>
+  <form method="dialog" class="row"><button class="btn" value="no">Cancel</button><button class="btn pri" value="yes">Re-run</button></form></dialog>
+
+<script>
+/* ============================ mock data, API-shaped ============================ */
+const JOB = '3f9a1c2e', PROJ = 'b71d04aa';
+const PROJECT = 'OAP NC II: Raise organic chicken';
+
+/* GET /projects/{id}/structure. Elements and criteria come from the real TR
+   (AGR612301, PDF pages 32 to 34). CBC and Session Plan wording is invented. */
+const LOS = [
+  { id: 'LO-1', title: 'Select healthy stocks and suitable housing', el: 'Element 1: Select healthy stocks and suitable housing',
+    topics: ['1.1.1 Breeds and strains of chicken', '1.1.2 Indicators of healthy chicks', '1.1.3 Site and housing requirements'],
+    acs: { '1.1': ['Identify breeds and strains as per PNS and GAHP guidelines', 'Breed/strains breeds are identified as per PNS-Organic Agriculture-Livestock and GAHP Guidelines'],
+      '1.2': ['Select healthy chicks using industry-acceptable indicators', 'Healthy chicks are selected based on industry acceptable indicator for healthy chicks.'],
+      '1.3': ['Determine a suitable site for the chicken house', 'Suitable site for chicken house are determined based on PNS recommendations.'],
+      '1.4': ['Prepare the chicken house design', 'Chicken house design is prepared based PNS recommendations.'],
+      '1.5': ['Prepare the house equipment installation design', 'House equipment installation design is prepared in line with PNS recommendation and actual scenario.'] },
+    ca: ['Selected healthy stocks', 'Determined suitable chicken house requirements'] },
+  { id: 'LO-2', title: 'Set up cage equipment', el: 'Element 2: Set-up cage equipment',
+    topics: ['1.2.1 House equipment', '1.2.2 Bedding materials and preparation', '1.2.3 Brooding facility set-up'],
+    acs: { '2.1': ['Install house equipment following the installation design', 'House equipment are installed in line with housing equipment installation design'],
+      '2.2': ['Secure bedding materials available in the locality', 'Bedding materials are secured based on availability in the locality'],
+      '2.3': ['Prepare bedding following the housing equipment design', 'Bedding is prepared in accordance with housing equipment housing design'],
+      '2.4': ['Set up the brooding facility following the installation design', 'Brooding facility is set-up in accordance with the housing equipment installation design.'] },
+    ca: ['Set-up cage equipment'] },
+  { id: 'LO-3', title: 'Feed chicken', el: 'Element 3: Feed chicken',
+    topics: ['1.3.1 Characteristics of feed materials', '1.3.2 Feed preparation', '1.3.3 Feeding management program'],
+    acs: { '3.1': ['Select feed materials by availability and nutrient requirement', 'Suitable feed materials are selected based on availability in the locality and nutrient requirements of chicken'],
+      '3.2': ['Prepare feed materials following the prescribed formulation', 'Feed materials are prepared following enterprise prescribed formulation'],
+      '3.3': ['Feed animals based on the feeding management program', 'Animals are fed based on feeding management program'],
+      '3.4': ['Monitor feeding following enterprise procedure', 'Feeding is monitored following enterprise procedure'] },
+    ca: ['Fed chicken'] },
+  { id: 'LO-4', title: 'Grow and harvest chicken', el: 'Element 4: Grow and harvest chicken',
+    topics: ['1.4.1 Growth monitoring and health care', '1.4.2 Sanitation and waste collection', '1.4.3 Harvest selection and records'],
+    acs: { '4.1': ['Monitor growth rate', 'Growth rate is monitored based on enterprise procedures'],
+      '4.2': ['Implement the health care program', 'Health care program are implemented based on enterprise procedures'],
+      '4.3': ['Implement the sanitation and cleanliness program', 'Sanitation and cleanliness program are implemented based on enterprise procedure'],
+      '4.4': ['Collect organic waste for fertilizer', 'Organic waste for fertilizer formulation are collected.'],
+      '4.5': ['Select chicken for harvest by market specification', 'Suitable chicken for harvest are selected based on market specifications.'],
+      '4.6': ['Accomplish the production record', 'Production record is accomplished according to enterprise procedure.'] },
+    ca: ['Managed health and growth of chicken', 'Harvested chicken'] },
+];
+const lo = id => LOS.find(l => l.id === id);
+const TYPES = { info_sheet: 'Information Sheet', task_sheet: 'Task Sheet', self_check: 'Self-Check', answer_key: 'Answer Key' };
+const SOURCES = {
+  tr: { label: 'Training Regulation', accept: '.pdf, .docx', file: 'TR-Organic-Agriculture-Production.pdf', size: '581 KB', why: 'What competence means. The grounding authority.' },
+  cbc: { label: 'Enhanced CBC', accept: '.pdf, .docx', file: 'Enhanced-CBC-OAP-NC-II.docx', size: '1.2 MB', why: 'Learning outcomes and assessment criteria.' },
+  session_plan: { label: 'Session Plan', accept: '.pdf, .docx', file: 'Session-Plan-Raise-Organic-Chicken.pdf', size: '214 KB', why: 'Topic list and 1.1.1 numbering.' },
+};
+const NODES = { parse_tr: ['Parse TR', 1], parse_cbc: ['Parse CBC', 0], parse_session_plan: ['Parse Session Plan', 0], align_sources: ['Align Sources', 0],
+  cblm_drafter: ['CBLM Sections', 1], apply_house_rules: ['House Rules', 0], validator: ['Validator', 0], export: ['Export', 0] };
+const STATUS = { parsing: ['Parsing TR, CBC, Session Plan', 'blue', 'loader'], awaiting_review: ['Waiting for your review', 'blue', 'eye'],
+  drafting_cblm: ['Drafting CBLM sections', 'blue', 'pencil'], validating: ['Checking output', 'blue', 'list'],
+  done: ['All documents generated', 'green', 'check'], gaps: ['Completed with gaps', 'amber', 'tri'], failed: ['Run failed', 'red', 'alert'] };
+const RETRY_REASON = 'Self-Check has 8 multiple-choice items; Style Spec §8 requires 10 to 20';
+const GAP_REASON = 'only 1 assessment method listed; Style Spec §8 requires at least 2';
+const ERROR = `Traceback (most recent call last):
+  File "/app/worker/run_graph.py", line 58, in run_job
+    state = graph.invoke(initial_state, config=config)
+  File "/app/pipeline/nodes/parse_session_plan.py", line 91, in parse_session_plan
+    raise SessionPlanParseError(page=5, lo="LO 2", reason=reason)
+app.pipeline.errors.SessionPlanParseError: page 5, LO 2: Learning Content rows found but Method, Presentation and Practice cells are empty`;
+
+/* job_events. Each state in the switcher is this one log, cut at a mark. */
+function buildLog(ids, variant) {
+  const ev = [], mark = {}; let t = 0;
+  const e = (node_name, lo_id, status, detail) => ev.push({ node_name, lo_id, status, detail, t });
+  const step = (n, l, secs, d) => { e(n, l, 'started'); t += secs; e(n, l, 'succeeded', d); };
+  step('parse_tr', null, 21, { units: 15, cache: 'miss' });
+  step('parse_cbc', null, 1, { learning_outcomes: 4 });
+  e('parse_session_plan', null, 'started'); mark.parsing = ev.length; mark.parsingNow = t + 2; t += 3;
+  if (variant === 'failed') { e('parse_session_plan', null, 'failed', { error: 'SessionPlanParseError' }); mark.end = ev.length; mark.endNow = t; return { ev, mark }; }
+  e('parse_session_plan', null, 'succeeded', { topics: 12, renumbered: 12 });
+  step('align_sources', null, 1, { matched: 4, unmatched: 1 }); mark.review = ev.length; mark.reviewNow = t;
+  t = 190; mark.resume = t;
+  ids.forEach((id, i) => {
+    const bad = variant === 'gaps' && i === Math.min(2, ids.length - 1) ? 3 : i === Math.min(1, ids.length - 1) ? 1 : 0;
+    for (let attempt = 0; ; attempt++) {
+      e('cblm_drafter', id, 'started', attempt ? { attempt: attempt + 1 } : undefined);
+      if (!i && !attempt && !mark.drafting) { mark.drafting = ev.length; mark.draftingNow = t + 26; }
+      if (bad === 1 && attempt === 1) { mark.retry = ev.length; mark.retryNow = t + 9; }
+      t += attempt ? 24 : 38; e('cblm_drafter', id, 'succeeded', { sections: 4 });
+      step('apply_house_rules', id, 0, { replacements: 6 });
+      e('validator', id, 'started'); if (bad === 1 && !attempt) { mark.validating = ev.length; mark.validatingNow = t; }
+      t += 1;
+      if (attempt < Math.min(bad, 2)) { e('validator', id, 'retried', { retry_count: attempt + 1, reason: bad === 3 ? GAP_REASON : RETRY_REASON }); t += 4; continue; }
+      e('validator', id, bad === 3 ? 'failed' : 'succeeded', bad === 3 ? { retry_count: 2, reason: GAP_REASON } : { checks: 8 }); break;
+    }
+    t += 4;
+  });
+  step('export', null, 6, { template: 'cblm.docx' }); mark.end = ev.length; mark.endNow = t;
+  return { ev, mark };
+}
+
+/* scene key: [chip label, jobs.status, log variant, cut] */
+const SCENES = {
+  empty: ['Empty', null], sources: ['Upload', null],
+  parsing: ['Parsing', 'parsing', 'ok', 'parsing'], review: ['Awaiting review', 'awaiting_review', 'ok', 'review'],
+  drafting: ['Drafting', 'drafting_cblm', 'ok', 'drafting'], validating: ['Validating', 'validating', 'ok', 'validating'],
+  retry: ['Retry', 'drafting_cblm', 'ok', 'retry'], done: ['Done', 'done', 'ok', 'end'],
+  gaps: ['Done with gaps', 'done', 'gaps', 'end'], failed: ['Failed', 'failed', 'failed', 'end'],
+};
+const TERMINAL = ['done', 'failed'];
+/* Invented person and institutions. Role and runs belong to the membership, not to the person. */
+const PERSON = 'Maria Santos';
+const TENANTS = [
+  { id: 'northfield', name: 'Northfield Training Center', role: 'Trainer', runs: [
+    { p: 'BPP NC II: Prepare bakery products', t: 'LO-1 to LO-5', d: '18 Aug', s: 'gaps' },
+    { p: 'HSK NC II: Clean public areas', t: 'LO not picked yet', d: '21 Aug', s: 'awaiting_review' },
+    { p: 'EIM NC II: Perform roughing-in', t: 'LO-1 to LO-3', d: '28 Jul', s: 'failed' },
+  ] },
+  { id: 'lakeside', name: 'Lakeside Technical Institute', role: 'Administrator', runs: [
+    { p: 'CSS NC II: Install computer systems', t: 'LO-1 to LO-4', d: '20 Aug', s: 'done' },
+  ] },
+];
+
+/* ============================ state and derivations ============================ */
+// Add a provider by pushing { provider, models: [[id, label], ...] }; the picker renders one optgroup each.
+const MODELS = [ // mock only: PLAN.md §1 has one free-tier provider
+  { provider: 'Anthropic', models: [['claude-haiku-5-5', 'Claude Haiku 5.5']] },
+  { provider: 'Google', models: [['gemini-3-flash', 'Gemini 3 Flash']] },
+  { provider: 'OpenAI', models: [['gpt-5.6-luna', 'GPT 5.6 Luna']] },
+];
+const S = { model: MODELS[0].models[0][0], scene: 'review', tab: 'activity', sub: 'agents', panel: true, scope: 'later', los: LOS.map(l => l.id), doc: null, drafts: {}, page: null, zoom: 'fit', src: {}, asked: [], chat: [], thoughts: new Set(), draft: '', note: '', side: true, tenant: TENANTS[0].id, light: new URLSearchParams(location.search).get('theme') === 'light' };
+
+/* Everything on screen derives from this, the way a client would derive it from the API. */
+function view() {
+  const [, status, variant, cut] = SCENES[S.scene];
+  const log = status ? buildLog(S.los, variant) : { ev: [], mark: {} };
+  const events = log.ev.slice(0, log.mark[cut] ?? 0), now = log.mark[cut + 'Now'] ?? 0;
+  const rows = {};
+  events.forEach(e => {
+    const k = e.node_name + '|' + (e.lo_id || ''), r = rows[k] ??= { hist: [] };
+    if (e.status === 'started') r.start = e.t;
+    r.last = e; r.hist.push(e);
+  });
+  const exported = rows['export|']?.last.status === 'succeeded';
+  const docs = exported ? S.los.flatMap(id => Object.keys(TYPES).map(doc_type => ({ lo_id: id, doc_type,
+    status: doc_type === 'task_sheet' && rows['validator|' + id].last.status === 'failed' ? 'failed_after_retries' : 'ok' }))) : [];
+  const missing = docs.filter(d => d.status !== 'ok'), total = S.los.length * 4;
+  const passed = S.los.filter(id => rows['validator|' + id]?.last.status === 'succeeded');
+  const ok = exported ? docs.length - missing.length : passed.length * 4;
+  /* Outcome comes from the documents list, never from jobs.status alone. */
+  const key = status === 'done' && missing.length ? 'gaps' : status;
+  return { status, key, events, now, rows, docs, missing, total, ok, passed, mark: log.mark, live: !!status && !TERMINAL.includes(status), resumed: !!status && !['parsing', 'awaiting_review', 'failed'].includes(status) };
+}
+
+/* ============================ rendering ============================ */
+const P = {
+  alert: '<circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/>', check: '<path d="M5 12l5 5l10-10"/>', chev: '<path d="M6 9l6 6l6-6"/>', dot: '<circle cx="12" cy="12" r="8"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>', file: '<path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21h-10a2 2 0 0 1-2-2v-14a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2zM9 13h6M9 17h6"/>',
+  fileoff: '<path d="M3 3l18 18M7 3h7l5 5v7m-2 4h-10a2 2 0 0 1-2-2v-14"/>', folder: '<path d="M5 4h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-14a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/>', list: '<path d="M9 6h11M9 12h11M9 18h11M5 6v.01M5 12v.01M5 18v.01"/>', loader: '<path d="M12 6v-3M18 12h3M12 18v3M6 12h-3M16.2 7.8l2.2-2.2M16.2 16.2l2.2 2.2M7.8 16.2l-2.2 2.2M7.8 7.8l-2.2-2.2"/>',
+  play: '<path d="M7 4v16l13-8z"/>', plus: '<path d="M12 5v14M5 12h14"/>', refresh: '<path d="M20 11a8.1 8.1 0 0 0-15.5-2m-.5-4v4h4M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/>',
+  tri: '<path d="M12 9v4M10.4 4.6l-8 14a1.7 1.7 0 0 0 1.5 2.5h16.2a1.7 1.7 0 0 0 1.5-2.5l-8-14a1.7 1.7 0 0 0-3 0zM12 17h.01"/>', upload: '<path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M7 9l5-5l5 5M12 4v12"/>',
+  download: '<path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M7 11l5 5l5-5M12 4v12"/>', chat: '<path d="M8 9h8M8 13h6M18 4a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-5l-5 3v-3h-2a3 3 0 0 1-3-3v-8a3 3 0 0 1 3-3z"/>',
+  shield: '<path d="M9 12l2 2l4-4M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1-8.5 15a12 12 0 0 1-8.5-15a12 12 0 0 0 8.5-3"/>', search: '<circle cx="10" cy="10" r="7"/><path d="M21 21l-6-6"/>', panel: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M15 4v16"/>',
+  eye: '<circle cx="12" cy="12" r="2"/><path d="M21 12c-2.4 4-5.4 6-9 6s-6.6-2-9-6c2.4-4 5.4-6 9-6s6.6 2 9 6"/>', pencil: '<path d="M4 20h4l10.5-10.5a2.8 2.8 0 1 0-4-4l-10.5 10.5v4M13.5 6.5l4 4"/>', back: '<path d="M5 12h14M5 12l6 6M5 12l6-6"/>', clip: '<path d="M15 7l-6.5 6.5a1.5 1.5 0 0 0 3 3l6.5-6.5a3 3 0 0 0-6-6l-6.5 6.5a4.5 4.5 0 0 0 9 9l6.5-6.5"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/>', org: '<path d="M4 20h16M6 20V5h8v15M14 10h4v10M9 9h2M9 13h2"/>', updown: '<path d="M8 10l4-4l4 4M8 14l4 4l4-4"/>', signout: '<path d="M14 5H6v14h8M10 12h10M17 9l3 3l-3 3"/>', moon: '<path d="M12 3h.4a7.500 7.500 0 0 0 7.900 12.400a9 9 0 1 1-8.300-12.400z"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M3 12h1M12 3v1M20 12h1M12 20v1M5.600 5.600l.7.7M18.400 5.600l-.7.7M17.700 17.700l.7.7M6.300 17.700l-.7.7"/>', side: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 4v16M15 10l-2 2l2 2"/>', newc: '<circle cx="12" cy="12" r="9"/><path d="M9 12h6M12 9v6"/>', logo: '<path d="M12 4l-8 4l8 4l8-4zM4 12l8 4l8-4M4 16l8 4l8-4"/>', close: '<path d="M18 6l-12 12M6 6l12 12"/>', up: '<path d="M12 5v14M18 11l-6-6l-6 6"/>', copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8v-2a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>', ul: '<path d="M9 6h11M9 12h11M9 18h11M5 6v.01M5 12v.01M5 18v.01"/>', ol: '<path d="M11 6h9M11 12h9M12 18h8M4 16a2 2 0 1 1 4 0c0 .6-.5 1-1 1.500l-3 2.500h4M6 10v-6l-2 2"/>',
+  header: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.500h16M8 14h8M8 17h5"/>', table: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M10 4v16"/>', image: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M15 8h.01M4 15l4-4c.9-.9 2.100-.9 3 0l5 5M14 14l1-1c.9-.9 2.100-.9 3 0l2 2"/>', undo: '<path d="M9 13l-4-4l4-4M5 9h11a4 4 0 0 1 0 8h-1"/>', redo: '<path d="M15 13l4-4l-4-4M19 9h-11a4 4 0 0 0 0 8h1"/>',
+};
+const $ = s => document.querySelector(s);
+const ic = (n, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const at = t => { const s = 2 * 60 + t; return `14:${String(Math.floor(s / 60)).padStart(2, '0')}`; };
+const badge = (c, i, t) => `<span class="badge ${c}">${i ? ic(i) : ''}${t}</span>`;
+const cite = n => `<button class="cite" data-act="trace" data-v="${n}" aria-label="Trace criterion ${n}">AC ${n}</button>`;
+const range = a => a.length > 1 && a.every((x, i) => !i || +x.slice(3) === +a[i - 1].slice(3) + 1) ? `${a[0]} to ${a.at(-1)}` : a.join(', ');
+const later = () => S.scope === 'later';
+/* null means signed out. MVP scope has no auth, so it always uses the first tenant. */
+const tenant = () => later() ? TENANTS.find(t => t.id === S.tenant) ?? null : TENANTS[0];
+
+function bot(inner, meta) {
+  return `<article class="msg"><div class="body">${inner}
+    <div class="meta"><button class="ib sm" style="margin-left:-6px" data-act="toast" data-v="Copied" aria-label="Copy message" title="Copy">${ic('copy')}</button>${meta}</div></div></article>`;
+}
+const me = (inner, t) => `<article class="msg user"><div class="body">${inner}<div class="meta">${t}</div></div></article>`;
+
+/* The open state lives in S, because render() rebuilds the thread. */
+const think = (id, secs, text) => `<details class="think" data-think="${id}" ${S.thoughts.has(id) ? 'open' : ''}><summary>${ic('chev', 'chev')}<span class="trunc">Thought for ${secs} seconds</span></summary><p>${text}</p></details>`;
+
+/* Start screen: the prompt box holds the three sources as attachments. */
+function startScreen() {
+  if (!tenant()) return `<div class="start"><h1>Sign in to continue</h1><p class="lead">Runs and sources belong to your institution, so they stay hidden until you sign in.</p><div><button class="btn pri" data-act="signin">${ic('user')}Sign in</button></div></div>`;
+  const all = Object.entries(SOURCES), n = all.filter(([k]) => S.src[k] === 'ok').length, added = all.filter(([k]) => ['ok', 'bad'].includes(S.src[k]));
+  const h = new Date().getHours(), hi = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+  const att = ([k, x]) => S.src[k] === 'ok'
+    ? `<div class="att" data-att="${k}"><span class="c-green">${ic('check')}</span><div class="grow"><div class="trunc" title="${x.file}">${x.file}</div><div class="sub">${x.label}, ${x.size}</div></div><button class="ib sm" data-act="src" data-v="${k}:idle" aria-label="Change ${x.label}" title="Change file">${ic('refresh')}</button></div>`
+    : `<div class="att bad" data-att="${k} bad" role="alert">${ic('alert')}<div class="grow"><b>CBC must be .pdf or .docx</b><div class="sub">Enhanced-CBC-OAP.pages was not kept</div></div></div>`;
+  const top = S.chat.length
+    ? `<div>${S.chat.map((q, i) => me(esc(q), 'now') + bot(`${think('chat' + i, 2, 'No sources are attached, so this answer cannot draw on a Training Regulation.')}<p class="lead">This mockup has no chat model. A real build would answer here, with or without sources.</p>`, 'Mockup')).join('')}</div>`
+    : `<div><h1>${hi}, ${later() ? PERSON.split(' ')[0] : 'Trainer'}</h1><p class="sub" style="margin-top:8px">CBLMate: AI-powered CBLM drafting for TESDA trainers</p></div>`;
+  return `<div class="start">${top}
+    <div class="comp">${added.length ? `<div class="atts">${added.map(att).join('')}</div>` : ''}
+      <label class="sr" for="q0">Message</label><textarea id="q0" placeholder="Add your sources, or ask how a run works...">${esc(S.draft)}</textarea>
+      <div class="row"><button class="ib sm" data-act="src" data-v="${(all.find(([k]) => S.src[k] !== 'ok') || ['tr'])[0]}:ok" aria-label="Add a file" title="Add a file">${ic('plus')}</button><span class="sub grow" style="white-space:nowrap">${n === 3 ? 'All three added' : `${n} of 3 added`}</span>${later() ? modelPicker() : ''}
+      <button class="btn pri sm" data-act="send" ${n < 3 && !S.draft.trim() ? 'disabled' : ''}>${ic('up')}Send</button></div></div>
+    <div class="pills">${all.filter(([k]) => S.src[k] !== 'ok').map(([k, x]) => `<button class="pill" data-act="src" data-v="${k}:ok" title="${x.why}">${ic('upload')}${S.src[k] === 'bad' ? 'Choose another' : 'Add'} ${x.label} <span class="sub">${x.accept.replace(', ', ' / ')}</span></button>`).join('')}</div></div>`;
+}
+
+function alignCard() {
+  const n = S.los.length * 4;
+  return `<div class="card review"><div class="pad"><label class="sub" for="uc">Unit of competency</label>
+    <select id="uc"><option>AGR612301: Raise organic chicken</option><option disabled>AGR611306: Produce organic vegetables (not in this Session Plan)</option><option disabled>AGR611301: Produce organic fertilizer (not in this Session Plan)</option></select></div>
+    <div class="scrollx"><table class="align"><thead><tr><th><span class="sr">Select</span></th><th>CBC learning outcome</th><th>TR element</th><th>Session Plan topics</th></tr></thead><tbody>
+    ${LOS.map(l => { const on = S.los.includes(l.id); return `<tr class="${on ? 'sel' : ''}"><td><input type="checkbox" data-act="lo" data-v="${l.id}" ${on ? 'checked' : ''} aria-label="Generate ${l.id}: ${l.title}"></td>
+      <td><span class="lochip">${l.id}</span> ${l.title}<div class="sub">${Object.keys(l.acs).length} assessment criteria</div></td><td data-label="TR element">${l.el}</td>
+      <td data-label="Session Plan topics"><details><summary>${l.topics.length} topics</summary><ul>${l.topics.map(t => `<li>${t}</li>`).join('')}</ul></details></td></tr>`; }).join('')}
+    <tr><td><input type="checkbox" disabled aria-label="LO 5 cannot be generated"></td><td class="sub">No CBC match</td><td class="sub" data-label="TR element">No match</td><td data-label="Session Plan topics">LO 5: Market organic chicken<div style="margin-top:4px">${badge('amber', 'tri', 'unmatched')}</div></td></tr>
+    </tbody></table></div>
+    <div class="foot"><span class="sub grow">${n ? `4 sections for each outcome, about ${n} LLM calls.` : 'Pick at least one learning outcome.'}</span>
+    <button class="btn pri" data-act="resume" ${n ? '' : 'disabled'}>Generate ${n} CBLM documents</button></div></div>`;
+}
+
+function progress(v) {
+  const [label, color] = STATUS[v.key], c = v.live ? '' : color;
+  return `<div class="row" style="margin-bottom:8px"><b class="grow">${label}</b><span class="mono">${v.ok} / ${v.total} ${v.live ? 'validated' : 'documents'}</span></div>
+    <div class="bar ${c}" role="progressbar" aria-label="Documents" aria-valuemin="0" aria-valuemax="${v.total}" aria-valuenow="${v.ok}"><i style="transform:translateX(${v.ok / v.total * 100 - 100}%)"></i></div>`;
+}
+
+function sectionCards(v) {
+  return `<div>${S.los.map(id => {
+    const ds = v.docs.filter(d => d.lo_id === id), ok = ds.filter(d => d.status === 'ok').length;
+    return `<details class="lo" ${(v.missing.length ? ok < 4 : id === 'LO-2') ? 'open' : ''}><summary><span class="lochip">${id}</span><span class="grow trunc">${lo(id).title}</span><span class="mono">${ok} / 4</span>${ok === 4 ? badge('green', 'check', 'ok') : badge('amber', 'tri', 'partial')}${ic('chev', 'chev')}</summary>
+      <div class="secs">${ds.map(d => d.status === 'ok'
+        ? `<div class="sec">${ic('file')}<button class="open" data-act="doc" data-v="${id}:${d.doc_type}">${TYPES[d.doc_type]}</button><button class="ib sm" data-act="dl" data-v="${id}:${d.doc_type}" aria-label="Download ${id} ${TYPES[d.doc_type]}" title="Download .docx">${ic('download')}</button></div>`
+        : `<div class="sec miss">${ic('fileoff')}<div class="grow"><b style="font-weight:500">${TYPES[d.doc_type]}</b><div class="sub">Not generated. Validation failed after 2 retries.</div></div>${badge('red', '', 'failed after retries')}</div>`).join('')}</div></details>`;
+  }).join('')}</div>`;
+}
+
+function thread(v) {
+  const out = [];
+  if (!v.status) return startScreen();
+  out.push(me(`${esc(S.note || 'Parse these and line them up.')}<div class="row" style="flex-wrap:wrap;gap:4px">${Object.values(SOURCES).map(s => badge('', 'file', s.label)).join('')}</div>`, '14:02'));
+  if (S.scene === 'parsing') return out.concat(bot(`<p class="lead">Reading your sources. This usually takes under a minute, then I will stop and ask you to check the match.</p>
+    ${(() => { const ns = ['parse_tr', 'parse_cbc', 'parse_session_plan', 'align_sources'], rs = ns.map(n => rowState(v, n)), done = rs.filter(r => r.c === 'c-green').length, p = Math.max(done, .5) / ns.length * 100;
+      return `<div class="bar live" role="progressbar" aria-label="Reading sources" aria-valuemin="0" aria-valuemax="${ns.length}" aria-valuenow="${done}" data-p="${p}" style="margin:12px 0 8px"><i style="transform:translateX(${p - 100}%)"></i></div>
+    <ul class="plain">${ns.map((n, k) => { const r = rs[k], on = r.on, i = on ? 'loader' : r.i; return `<li class="row" data-k="read ${n}" data-s="${i}" style="padding:3px 0"><span class="${on ? 'c-blue spin' : r.c}">${ic(i, 'st')}</span>${NODES[n][0]}<span class="sub">${on ? `running, ${r.m}` : r.t}</span></li>`; }).join('')}</ul>`; })()}`, 'Pipeline')).join('');
+  // Headline comes from job_events.node_name only, never from parsing the error (DESIGN.md Truth 6).
+  // No Re-run: this parser is deterministic, so the same file fails again. A parse_tr failure (LLM) would keep it.
+  if (S.scene === 'failed') return out.concat(bot(`<div class="call-out red" role="status">${ic('alert')}<div><h2>The Session Plan could not be read</h2><p>No documents were generated. Fix the file and upload it again. The last line of the error says what was wrong; running the same file again will fail the same way.</p></div></div>
+    <details class="err"><summary>Show the error</summary><pre aria-label="Error text">${esc(ERROR)}</pre></details>
+    <div class="row"><button class="btn pri" data-act="replace">${ic('upload')}Replace the Session Plan</button></div>`, 'parse_session_plan, no LLM · 14:02')).join('');
+
+  const review = `<p class="lead">4 learning outcomes match across all three sources. One Session Plan heading has no match, so it is listed but cannot be generated.</p>`;
+  out.push(bot(review + (S.scene === 'review' ? alignCard() : `<div class="row sub">${ic('check')}Alignment reviewed. Selection sent at ${at(v.mark.resume)}.</div>`), 'align_sources, no LLM · 14:02'));
+  if (S.scene === 'review') return out.join('');
+
+  out.push(me(`Generate ${range(S.los)} for Raise organic chicken.`, at(v.mark.resume)));
+  if (v.live) {
+    const first = S.los[0], r = S.los[Math.min(1, S.los.length - 1)];
+    const say = { drafting: `Drafting ${first}. Outcomes are drafted one at a time to stay inside the free-tier limit.`, validating: `${r} is drafted. The validator is checking it now.`,
+      retry: `The validator sent ${r} back. I am redrafting it with the reason below, so the phase has moved back to drafting. That is expected.` }[S.scene];
+    out.push(bot(`<p class="lead">${say}</p>
+      ${S.scene === 'retry' ? `<div class="call-out amber">${ic('refresh')}<div><b>${r} failed validation, retrying <span class="mono">(1/2)</span></b><p>${RETRY_REASON}.</p></div></div>` : ''}
+      <div class="card"><div class="pad">${progress(v)}</div><div class="foot"><span class="sub grow">You can close this page. The run continues in the background.</span><button class="btn sm" data-act="tab" data-v="activity">View agents</button></div></div>
+      ${S.scene === 'drafting' ? `<div class="call-out blue">${ic('clock')}<p>Pacing LLM calls to stay inside the free-tier rate limit. This is expected. A full run takes a few minutes.</p></div>` : ''}`, `Run ${JOB} · started ${at(0)}`));
+    return out.join('');
+  }
+  const gap = v.missing[0];
+  out.push(bot(`${gap ? `<div class="call-out amber" role="status">${ic('tri')}<div><h2>Completed with gaps: ${v.ok} of ${v.total} documents generated.</h2><p>${TYPES[gap.doc_type]}, ${gap.lo_id}: ${GAP_REASON}. Failed validation after 2 retries.</p></div></div>`
+      : `<div class="call-out green" role="status">${ic('check')}<div><h2>All ${v.total} documents generated.</h2><p>Open a section to read it, or download the .docx and finish it in Word.</p></div></div>`}
+    ${sectionCards(v)}
+    <div class="row"><button class="btn" data-act="report">${ic('shield')}Traceability report</button><button class="btn" data-act="rerun">${ic('refresh')}Re-run generation</button></div>`, `Run ${JOB} · finished ${at(v.now)}`));
+  if (later()) {
+    out.push(me('Which part of the TR covers bedding?', '14:12'), bot(`${think('bedding', 7, 'Looked up bedding in the parsed TR and found two performance criteria under element 2. Matched them to CBC criteria 2.2 and 2.3, then checked which Session Plan topic teaches them.')}<div class="lead"><p>Two assessment criteria cover it, both in LO-2:</p><ul style="padding-left:20px;margin:6px 0">
+      <li>Secure bedding materials available in the locality ${cite('2.2')}</li><li>Prepare bedding to match the housing design ${cite('2.3')}</li></ul>
+      <p>Your Session Plan teaches both under topic 1.2.2. The TR lists rice hull, saw dust, coco coir and rice straw as the materials.</p></div>
+      <div class="row">${badge('', 'file', 'Sources 2')}<span class="sub">TR p. 32 and 33, Session Plan 1.2.2</span></div>`, `${badge('', '', 'Later')} Structured lookup, not vector search`));
+    S.asked.forEach((q, i) => out.push(me(esc(q), 'now'), bot(`${think('asked' + i, 2, 'Only the bedding question has a scripted answer in this mockup.')}<p class="lead">This mockup has one scripted answer, shown above. A real build would look this up in the parsed sources.</p>`, 'Mockup')));
+  }
+  return out.join('');
+}
+
+function rowState(v, node, id) {
+  const r = v.rows[node + '|' + (id || '')];
+  if (!r) return { c: 'c-mute', i: 'dot', t: 'not started', m: '' };
+  const e = r.last, secs = `${e.t - r.start}s`;
+  if (e.status === 'started') return { c: 'c-blue pulse', i: 'play', t: e.detail?.attempt ? `redrafting, attempt ${e.detail.attempt}` : 'running', m: `${v.now - e.t}s`, on: true, r };
+  if (e.status === 'retried') return { c: 'c-amber', i: 'refresh', t: 'failed validation, retrying', m: `(${e.detail.retry_count}/2)`, r };
+  if (e.status === 'failed') return { c: 'c-red', i: 'alert', t: node === 'validator' ? 'failed after 2 retries, run continued' : 'run stopped here', m: node === 'validator' ? '(2/2)' : secs, r };
+  return { c: 'c-green', i: 'check', t: node === 'align_sources' ? 'succeeded, 1 unmatched' : r.hist.some(h => h.status === 'retried') ? 'passed on retry' : 'succeeded', m: secs, r };
+}
+
+function agents(v) {
+  if (!v.status) return none('list', 'No activity yet', 'Each agent appears here once you start a run.');
+  const line = (n, id) => {
+    const s = rowState(v, n, id), key = `data-k="${n} ${id ?? ''}" data-s="${s.i}"`, head = `<span class="${s.c}">${ic(s.i)}</span><span>${id ? lo(id).id : NODES[n][0]}</span><span class="sub grow trunc">${s.t}</span><span class="mono">${s.m}</span>`;
+    if (!s.r) return `<div class="act flat" ${key}>${head}</div>`;
+    return `<details ${key} class="act ${s.on ? 'on' : ''}" ${s.on ? 'aria-current="true"' : ''} ${['c-amber', 'c-red'].includes(s.c) ? 'open' : ''}><summary>${head}</summary><pre>${s.r.hist.map(h => `${at(h.t)}:${String((120 + h.t) % 60).padStart(2, '0')}  ${h.status}${h.detail ? '  ' + esc(JSON.stringify(h.detail)) : ''}`).join('\n')}</pre></details>`;
+  };
+  const stage = (title, tag, body, open = true) => `<details class="stage" ${open ? 'open' : ''}><summary>${ic('chev')}${title}<span>${tag}</span></summary><div class="card">${body}</div></details>`;
+  const rev = v.status === 'awaiting_review' ? ['c-blue pulse', 'eye', 'waiting for you'] : v.resumed ? ['c-green', 'check', `resumed at ${at(v.mark.resume)}`] : ['c-mute', 'dot', 'not started'];
+  const per = (n, open) => stage(NODES[n][0], `${S.los.filter(id => ['succeeded', 'failed'].includes(v.rows[n + '|' + id]?.last.status)).length}/${S.los.length} · ${NODES[n][1] ? 'LLM agent' : 'no LLM'}`, S.los.map(id => line(n, id)).join(''), open);
+  return `<div class="agents" aria-label="Agent activity">${v.resumed ? `<div class="card pad" style="padding:12px 14px;margin-bottom:14px">${progress(v)}</div>` : ''}
+    ${stage('Read sources', 'parse_tr uses the LLM', ['parse_tr', 'parse_cbc', 'parse_session_plan', 'align_sources'].map(n => line(n)).join(''), !v.resumed)}
+    ${v.status === 'failed' ? '' : stage('Your review', 'pipeline pauses here', `<div class="act flat"><span class="${rev[0]}">${ic(rev[1])}</span><span>Alignment and LO selection</span><span class="sub grow trunc">${rev[2]}</span></div>`) +
+    (v.resumed ? per('cblm_drafter') + per('apply_house_rules', false) + per('validator') + stage('Export', 'no LLM', line('export')) : '<p class="sub">Drafting, house rules, validation and export start after you pick learning outcomes.</p>')}</div>`;
+}
+
+function report(v) {
+  if (!v.resumed) return none('shield', 'No report yet', 'Coverage and validator results appear once drafting starts.');
+  const fin = !v.live, sel = S.los.map(lo), gapLo = v.missing[0]?.lo_id;
+  const all = sel.flatMap(l => Object.keys(l.acs).map(n => ({ l, n }))), gapAc = gapLo && Object.keys(lo(gapLo).acs)[2];
+  const state = ({ l, n }) => n === gapAc ? 'gap' : v.passed.includes(l.id) || (fin && l.id === gapLo) ? 'ok' : 'wait';
+  const cov = all.filter(a => state(a) === 'ok').length, ca = sel.filter(l => fin || v.passed.includes(l.id)).flatMap(l => l.ca).length;
+  const retries = v.events.filter(e => e.status === 'retried').length;
+  return `<div class="card kpis" style="margin-bottom:14px"><div><b>${cov}/${all.length}</b><span class="sub">criteria covered</span></div><div><b>${ca}/${sel.flatMap(l => l.ca).length}</b><span class="sub">critical aspects</span></div><div><b>${retries}</b><span class="sub">validator retries</span></div></div>
+    <section class="sect"><h2>Criteria coverage</h2><p class="sub">Each CBC criterion links to its TR performance criterion.</p><div class="card">${sel.map(l => `<div class="lgroup row"><span class="lochip">${l.id}</span><span class="trunc">${l.title}</span></div>${Object.entries(l.acs).map(([n, a]) => { const s = state({ l, n }); return `<div class="crit"><span class="${{ ok: 'c-green', gap: 'c-red', wait: 'c-mute' }[s]}">${ic({ ok: 'check', gap: 'alert', wait: 'dot' }[s])}</span><div class="grow">${a[0]}${s === 'gap' ? '<div class="sub">Not covered. Only the missing Task Sheet practises it.</div>' : s === 'wait' ? '<span class="sr"> pending</span>' : ''}</div>${cite(n)}</div>`; }).join('')}`).join('')}</div></section>
+    <section class="sect"><h2>Validator checks</h2><p class="sub">Fixed rules, not an LLM opinion.</p><div class="card">${['Required sections present', 'No empty placeholders', 'Outcome count matches the TR', 'Topic numbers match the Session Plan', 'Every topic traces to a criterion', 'Self-Check has 10 to 20 items', 'Task Sheet has at least 2 assessment methods', 'AI-use disclosure present', 'Page format matches the 2026 Style Matrix'].map((c, i) => { const bad = gapLo && (i === 6 || i === 0); return `<div class="crit"><span class="${bad ? 'c-red' : fin ? 'c-green' : 'c-mute'}">${ic(bad ? 'alert' : fin ? 'check' : 'dot')}</span><span class="grow">${c}</span><span class="mono sub">${bad ? gapLo : fin ? 'pass' : 'pending'}</span></div>`; }).join('')}</div></section>`;
+}
+const none = (i, h, p) => `<div class="none">${ic(i)}<h2>${h}</h2><p class="sub">${p}</p></div>`;
+
+function documents(v) {
+  const files = Object.entries(SOURCES).filter(([r]) => v.status || S.src[r] === 'ok');
+  const locked = v.live;
+  return `<button class="btn" style="width:100%;margin-bottom:16px" data-act="replace" ${locked ? 'disabled' : ''}>${ic('upload')}${v.status ? 'Replace a source' : 'Upload files'}</button>
+    ${locked ? '<p class="sub" style="margin:-8px 0 16px">Sources are locked while a run is in progress.</p>' : ''}
+    <section class="sect"><h2>Project sources</h2>${S.scene === 'empty' ? '' : `<p class="sub">Inherited from ${PROJECT}</p>`}${files.length ? `<div class="card">${files.map(([r, s]) => {
+      const n = 'parse_' + r, st = v.status ? rowState(v, n) : null;
+      const b = !st ? badge('', '', 'uploaded') : st.on ? badge('blue', 'play', 'parsing') : st.c === 'c-red' ? badge('red', 'alert', 'failed') : badge('green', 'check', 'parsed');
+      return `<div class="file">${ic('file')}<div class="grow"><div class="trunc" title="${s.file}">${s.file}</div><div class="sub">${s.label} · <span class="mono">${s.size}</span></div></div>${b}</div>`; }).join('')}</div>` : '<p class="sub">No sources yet. A run needs all three.</p>'}</section>
+    <section class="sect"><h2>Generated in this run</h2>${v.docs.length ? `<p class="sub">${v.ok} of ${v.total} ready to download</p><div class="card">${S.los.map(id => `<div class="lgroup row"><span class="lochip">${id}</span><span class="trunc">${lo(id).title}</span></div>${v.docs.filter(d => d.lo_id === id).map(d => d.status === 'ok'
+      ? `<div class="file">${ic('file')}<button class="grow trunc" data-act="doc" data-v="${id}:${d.doc_type}">${TYPES[d.doc_type]}</button>${badge('green', '', 'ok')}<button class="ib sm" data-act="dl" data-v="${id}:${d.doc_type}" aria-label="Download ${id} ${TYPES[d.doc_type]}">${ic('download')}</button></div>`
+      : `<div class="file miss">${ic('fileoff')}<span class="grow">${TYPES[d.doc_type]}</span>${badge('red', '', 'failed after retries')}</div>`).join('')}`).join('')}</div>` : `<p class="sub">${v.status === 'failed' ? 'This run produced no documents.' : 'Documents appear here when the run finishes.'}</p>`}</section>`;
+}
+
+function canvas(v) {
+  if (!v.docs.length) return none('pencil', 'Nothing to open yet', v.resumed ? `${v.ok} of ${v.total} sections have passed the validator. They open here after export.` : 'Generated sections open here for reading before you download them.');
+  const open = S.doc && v.docs.find(d => `${d.lo_id}:${d.doc_type}` === S.doc && d.status === 'ok');
+  if (!open) return `<div style="padding:14px;overflow-y:auto">${sectionCards(v)}</div>`;
+  const { lo_id, doc_type } = open, l = lo(lo_id), html = lo_id === 'LO-2' ? DOCS[doc_type] : null, edit = later() && html;
+  const tb = (cmd, inner, label, val = '') => `<button data-act="fmt" data-v="${cmd}:${val}" tabindex="${cmd + val === 'formatBlockh2' ? 0 : -1}" ${['undo', 'redo', 'insertHTML'].includes(cmd) ? '' : 'aria-pressed="false"'} aria-label="${label}" title="${label}">${inner}</button>`;
+  return `<div class="ctop"><button class="ib sm" data-act="closedoc" aria-label="Back to all sections">${ic('back')}</button><b class="grow trunc">${lo_id} ${TYPES[doc_type]}</b>
+      ${later() ? `<button class="btn sm" data-act="header" aria-haspopup="dialog" title="Tailor the header, footer and text">${ic('header')}Header</button><button class="btn sm" data-act="toast" data-v="Improve with AI redrafts this section, then sends it through the same validator.">Improve with AI</button>` : ''}
+      <button class="btn sm ${later() ? '' : 'pri'}" data-act="dl" data-v="${S.doc}">${ic('download')}Download .docx</button></div>
+    ${later() && html ? `<div class="tools" role="toolbar" aria-label="Formatting">${tb('formatBlock', 'H1', 'Heading 1', 'h2')}${tb('formatBlock', 'H2', 'Heading 2', 'h3')}${tb('formatBlock', 'H3', 'Heading 3', 'h4')}<hr>${tb('bold', '<b>B</b>', 'Bold (Ctrl or Cmd B)')}${tb('italic', '<i>I</i>', 'Italic (Ctrl or Cmd I)')}<hr>${tb('insertUnorderedList', ic('ul'), 'Bulleted list')}${tb('insertOrderedList', ic('ol'), 'Numbered list')}${tb('insertHTML', ic('table'), 'Insert table', 'table')}${tb('insertHTML', 'Σ', 'Insert formula', 'formula')}${tb('insertHTML', ic('image'), 'Insert image placeholder', 'image')}<hr>${tb('undo', ic('undo'), 'Undo')}${tb('redo', ic('redo'), 'Redo')}</div>` : ''}
+    ${html ? `<div class="fit"><span class="grow trunc" id="fmt-line"></span><button data-act="zoom" data-v="fit" aria-pressed="${S.zoom === 'fit'}" title="Fit to the panel">Fit</button><button data-act="zoom" data-v="full" aria-pressed="${S.zoom === 'full'}" title="Show the A4 page at actual size">100%</button></div>` : ''}
+    <div class="paper-wrap" ${html && !edit ? 'tabindex="0" role="region" aria-label="Section text"' : ''}>${html ? `<div class="a4 light" style="${pageVars(page())}">${pageHead()}<div class="paper" id="paper" ${edit ? 'contenteditable="true" role="textbox" aria-multiline="true" aria-label="Section text" spellcheck="true"' : ''}>${edit && S.drafts[S.doc]?.html || original(doc_type)}</div>${pageFoot()}</div>` : none('file', `${lo_id}: ${l.title}`, 'The mockup has full text for LO-2 only. This section would render the same way.')}</div>
+    ${edit ? '<ul class="issues plain" id="issues" role="status" hidden></ul>' : ''}
+    <div class="cfoot">${edit ? `<span id="saved" class="sub grow" role="status"></span>${badge('', '', 'Later')}<button class="btn sm" data-act="revert" id="revert">Restore original</button><button class="btn sm pri" data-act="saveedit" id="save">Save version</button>` : `<span class="c-green">${ic('check')}</span><span class="sub grow">Passed the validator. Edit it in Word after download.</span>`}</div>`;
+}
+
+/* ---- page header and footer, one setting for the whole run. CBC_DOMAIN_RULES.md fixes what must appear:
+   header has the qualification and unit (from the TR, so not editable), footer has version, revision date, institution. ---- */
+/* reference/2026-STYLE-SPECIFICATION-MATRIX-CBLM-CARAVAN-2026.pdf. The page settings offer only these values, and issues() checks the rest. */
+const MATRIX = {
+  fonts: ['Arial', 'Bookman Old Style'], sizes: [11, 11.5, 12], lines: [1.15, 1.25, 1.5], selfCheck: [10, 20], methods: 2,
+  info_sheet: ['Learning Objectives', 'Introduction', 'Summary', 'Self-Check', 'References'],
+  task_sheet: ['Learning Outcome', 'Objective', 'Time Required', 'Resources', 'Safety Requirements', 'Procedures', 'Expected Output', 'Assessment Method'],
+};
+const FONT_CSS = { Arial: 'Arial, Helvetica, sans-serif', 'Bookman Old Style': "'Bookman Old Style', Bookman, 'URW Bookman', serif" };
+const pageVars = g => `--page-font:${esc(FONT_CSS[g.font])};--page-size:${g.size}pt;--page-line:${g.line}`;
+const FROM_TR = { qual: 'Organic Agriculture Production NC II', unit: 'Raise Organic Chicken' };
+const pageDefaults = () => ({ logo: '', inst: tenant()?.name ?? 'Your institution', ver: '1', rev: '2026-08-22', extra: '', layout: 'split', font: MATRIX.fonts[0], size: 12, line: 1.15 });
+const page = () => S.page ?? pageDefaults();
+const day = iso => iso ? new Date(iso + 'T00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'date needed';
+const pageHead = (g = page()) => `<div class="hf ${g.layout}"><div class="who">${g.logo ? `<img src="${g.logo}" alt="Logo">` : ''}<span>${FROM_TR.qual}${g.extra ? `<span class="extra">${esc(g.extra)}</span>` : ''}</span></div><span>${FROM_TR.unit}</span></div>`;
+const pageFoot = (g = page(), n = 1) => `<div class="hf foot ${g.layout}"><span>${esc(g.inst) || 'institution needed'}</span><span>Version ${esc(g.ver) || '?'} · Revised ${day(g.rev)} · Page <span class="pn">${n}</span></span></div>`;
+let form; // the unapplied settings while the dialog is open
+function openHeader(from = page()) {
+  form = { ...from }; const n = view().total, d = $('#hdr');
+  const text = (k, label, attrs = '') => `<label>${label}<input type="text" name="${k}" value="${esc(form[k])}" ${attrs}></label>`;
+  d.innerHTML = `<h2 id="hdr-h">Header, footer and text</h2><p>Used on every page of all ${n} documents in this run.</p>
+    <div class="sheet light" role="group" aria-label="Page preview"><div id="hdr-top"></div><div class="lines"><i></i><i></i><i></i></div><div id="hdr-bottom"></div></div>
+    <form method="dialog"><div class="fields">
+      <div class="full"><div class="cap">Logo</div><div class="pick files"><button type="button" class="btn sm" id="hdr-pick">${ic('upload')}<span></span></button><button type="button" class="btn sm" id="hdr-drop">Remove</button><span class="sub">PNG or JPEG, up to 1 MB</span></div><input type="file" id="hdr-file" accept="image/png,image/jpeg" hidden><p class="err" id="hdr-err" role="alert" hidden></p></div>
+      <div class="full">${text('inst', 'Institution', 'required maxlength="80" pattern=".*[^ ].*"')}</div>
+      ${text('ver', 'Version no.', 'required maxlength="12" pattern=".*[^ ].*"')}<label>Revision date<input type="date" name="rev" value="${form.rev}" required></label>
+      <div class="full">${text('extra', 'Extra header line <span class="sub">(optional)</span>', 'maxlength="60" placeholder="For example, a document number"')}</div>
+      <fieldset class="full"><legend>Layout</legend><div class="pick">${[['split', 'Left and right'], ['center', 'Centered']].map(([k, t]) => `<label><input type="radio" name="layout" value="${k}" ${form.layout === k ? 'checked' : ''}>${t}</label>`).join('')}</div></fieldset>
+      <div class="full trio">${[['font', 'Font', MATRIX.fonts, ''], ['size', 'Body size', MATRIX.sizes, ' pt'], ['line', 'Line spacing', MATRIX.lines, '']].map(([k, t, vs, u]) => `<label>${t}<select name="${k}">${vs.map(v => `<option value="${v}" ${form[k] == v ? 'selected' : ''}>${v}${u}</option>`).join('')}</select></label>`).join('')}</div></div>
+      <p class="sub">Choices are limited to the 2026 Style Specification Matrix. A4 paper, 1 inch margins, headings (16, 14 and 12 pt bold) and justified text are fixed. The qualification and unit come from the Training Regulation, so they cannot be changed here.</p>
+      <div class="row acts"><button type="button" class="btn" id="hdr-reset">Reset</button><button type="button" class="btn" id="hdr-cancel">Cancel</button><button class="btn pri">Apply to all ${n}</button></div></form>`;
+  previewHeader(); if (!d.open) d.showModal(); d.querySelector('[name=inst]').focus();
+}
+function previewHeader() {
+  $('#hdr .sheet').style.cssText = pageVars(form) + ';font-family:var(--page-font)'; $('#hdr-top').innerHTML = pageHead(form); $('#hdr-bottom').innerHTML = pageFoot(form);
+  $('#hdr-pick span').textContent = form.logo ? 'Change logo' : 'Upload logo'; $('#hdr-drop').hidden = !form.logo;
+}
+function headerFile(file) {
+  const say = t => { $('#hdr-err').textContent = t; $('#hdr-err').hidden = !t; };
+  if (!file) return;
+  if (!['image/png', 'image/jpeg'].includes(file.type)) return say('Use a PNG or JPEG file.');
+  if (file.size > 1e6) return say('That file is over 1 MB. Choose a smaller one.');
+  const rd = new FileReader(); rd.onload = () => { if (!$('#hdr').open) return; say(''); form.logo = rd.result; previewHeader(); }; rd.readAsDataURL(file);
+}
+
+/* ---- live editing. A draft is { html, saved, version }, kept per section until a new run replaces it. ---- */
+const AI_NOTE = 'Drafted with AI assistance. The trainer must check technical accuracy before use.';
+const original = type => `<h2>LO 2: Set Up Cage Equipment</h2>${DOCS[type].replaceAll('<button class="cite"', '<button contenteditable="false" class="cite"')}<p class="ai" contenteditable="false">${AI_NOTE}</p>`;
+const parsed = html => new DOMParser().parseFromString(html, 'text/html').body;
+const cites = root => new Set([...root.querySelectorAll('.cite')].map(c => c.dataset.v));
+/* the same fixed rules the validator applies, run on the text as it is typed */
+function issues(paper, type) {
+  const now = cites(paper), lost = [...cites(parsed(original(type)))].filter(n => !now.has(n)), out = [];
+  if (lost.length) out.push(`No text links to AC ${lost.join(', AC ')} any more. Every criterion in this section needs one.`);
+  const heads = [...paper.querySelectorAll('h4, table th')], items = root => root.querySelectorAll('ol.mc > li').length;
+  const filled = h => { if (h.tagName === 'TH') return h.nextElementSibling?.textContent.trim(); for (let e = h.nextElementSibling; e && !/^H[2-4]$/.test(e.tagName); e = e.nextElementSibling) if (!e.matches('.ai') && e.textContent.trim()) return true; };
+  const gone = (MATRIX[type] ?? []).filter(t => { const h = heads.find(e => e.textContent.trim().toLowerCase() === t.toLowerCase()); return !h || !filled(h); });
+  if (gone.length) out.push(`Missing or empty: ${gone.join(', ')}.`);
+  if (type === 'info_sheet') {
+    if (!heads.some(h => /^\d+\.\d+\.\d+\s/.test(h.textContent) && filled(h))) out.push('The main discussion needs at least one numbered topic heading.');
+    const caps = [...paper.querySelectorAll('figure')].map(f => f.querySelector('figcaption')?.textContent.trim() ?? '');
+    if (!caps.length) out.push('Add at least one illustration.'); else if (caps.some((c, i) => !new RegExp(`^Figure ${i + 1}\\. \\S`).test(c))) out.push('Caption every image in order, for example "Figure 1. What it shows."');
+    if (!/\([^()]+, (\d{4}|n\.d\.)\)/.test(paper.textContent)) out.push('Add an in-text citation in APA form: (Author, Year).');
+  }
+  if (type === 'self_check') { const n = items(paper), [lo, hi] = MATRIX.selfCheck; if (n < lo || n > hi) out.push(`Self-Check has ${n} items. The matrix asks for ${lo} to ${hi}.`); }
+  if (type === 'task_sheet') { const h = heads.find(e => /^assessment method$/i.test(e.textContent.trim())), n = h?.nextElementSibling?.querySelectorAll('li').length ?? 0; if (h && n < MATRIX.methods) out.push(`Task Sheet lists ${n} assessment method${n === 1 ? '' : 's'}. The matrix asks for at least ${MATRIX.methods}.`); }
+  if (type === 'answer_key') { const n = items(parsed(S.drafts[S.doc.split(':')[0] + ':self_check']?.html ?? original('self_check'))), have = [...paper.querySelectorAll('tr')].filter(t => t.querySelectorAll('td').length === 2 && t.lastElementChild.textContent.trim()).length; if (have !== n) out.push(`Answer Key has ${have} answers for ${n} Self-Check items.`); }
+  if (!paper.textContent.includes(AI_NOTE)) out.push('The AI-use disclosure is missing.');
+  return out;
+}
+const setText = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+/* screen zoom and an estimate of where Word will break the pages */
+function layoutPage() {
+  const wrap = $('.paper-wrap'), a4 = wrap?.querySelector('.a4'); if (!a4) return;
+  const mm = 25.4 / 96, room = 297 - 50.8, pad = parseFloat(getComputedStyle(wrap).paddingLeft) * 2;
+  const fit = Math.min(1.25, (wrap.clientWidth - pad) * mm / 210), read = S.zoom === 'fit' && fit < .6, g = page(), type = `${g.font} ${g.size} pt · ${g.line} spacing`;
+  wrap.style.setProperty('--zoom', S.zoom === 'full' || read ? 1 : fit); a4.classList.toggle('read', read); a4.querySelectorAll('.brk').forEach(b => b.remove());
+  if (read) { a4.querySelector('.pn').textContent = 1; return $('#fmt-line').textContent = `Reading view · ${type}`; }
+  const box = a4.getBoundingClientRect(), k = 210 / box.width, head = a4.querySelector('.hf').getBoundingClientRect().height * k;
+  const n = Math.max(1, Math.ceil(($('#paper').getBoundingClientRect().height * k - 1) / room));
+  a4.style.setProperty('--pages', n); a4.querySelector('.pn').textContent = n;
+  for (let i = 1; i < n; i++) a4.insertAdjacentHTML('beforeend', `<div class="brk" aria-hidden="true" style="top:${head + i * room}mm"><span>Page ${i + 1}</span></div>`);
+  $('#fmt-line').textContent = `A4, 1 in margins · ${type} · about ${n} page${n > 1 ? 's' : ''}`;
+}
+function editorStatus() {
+  layoutPage();
+  const paper = $('#paper'), box = $('#issues'); if (!paper || !box) return;
+  const d = S.drafts[S.doc], found = issues(paper, S.doc.split(':')[1]), dirty = !!d && d.html !== d.saved;
+  setText($('#saved'), found.length ? `${dirty ? 'Unsaved, ' : ''}${found.length} to fix` : dirty ? 'Unsaved changes' : d?.version ? `Saved as version ${d.version}` : 'Generated version');
+  $('#save').disabled = !dirty; $('#revert').disabled = !d;
+  const html = found.map(t => `<li>${ic('tri')}<span>${t}</span></li>`).join(''); if (box.dataset.now !== html) { box.dataset.now = html; box.innerHTML = html; }
+  box.hidden = !found.length; return found;
+}
+function edited() {
+  const html = $('#paper').innerHTML, d = S.drafts[S.doc] ??= { saved: null, version: 0 };
+  d.html = html; editorStatus();
+}
+let caret = null;
+function toolbarState() {
+  const sel = getSelection(), paper = $('#paper'); if (!paper?.isContentEditable || !sel.rangeCount || !paper.contains(sel.anchorNode)) return;
+  caret = sel.getRangeAt(0).cloneRange(); const block = document.queryCommandValue('formatBlock');
+  document.querySelectorAll('.tools [aria-pressed]').forEach(b => { const [c, val] = b.dataset.v.split(':'); b.setAttribute('aria-pressed', c === 'formatBlock' ? block === val : document.queryCommandState(c) && !(c === 'bold' && /^h\d$/.test(block))); }); // headings are bold already
+}
+const INSERT = {
+  table: '<table><tr><th>Item</th><th>Details</th></tr><tr><td><br></td><td><br></td></tr><tr><td><br></td><td><br></td></tr></table><p><br></p>',
+  formula: '<span class="fx">Area = length × width</span>&nbsp;',
+  image: '<figure><div contenteditable="false">Image placeholder. Replace it in Word.</div><figcaption>Figure 2. Describe the image and credit its source.</figcaption></figure><p><br></p>',
+};
+
+/* generated_documents.content for LO-2 */
+const MC = [
+  ['Which of these is house equipment for chicken?', ['Feeding trough', 'Rice straw', 'Charcoal', 'Coco coir'], 'A', '2.1'],
+  ['What guides where house equipment is installed?', ['The feed formula', 'The housing equipment installation design', 'The harvest date', 'The production record'], 'B', '2.1'],
+  ['Which item holds drinking water for the chickens?', ['Bulb', 'Saw dust', 'Waterer', 'Wheel barrow'], 'C', '2.1'],
+  ['Which is a bedding material?', ['Charcoal', 'Waterer', 'Eggshell', 'Rice hull'], 'D', '2.2'],
+  ['What decides which bedding material to secure?', ['Its availability in the locality', 'Its colour', 'Its brand', 'Its age'], 'A', '2.2'],
+  ['Which pair are both bedding materials?', ['Bulb and charcoal', 'Saw dust and coco coir', 'Tubers and rootcrops', 'Pail and shovel'], 'B', '2.2'],
+  ['Bedding is prepared in accordance with the:', ['market specification', 'feeding program', 'housing equipment design', 'deworming schedule'], 'C', '2.3'],
+  ['Which of these is a heat source for brooding?', ['Rice straw', 'Feeding trough', 'Record book', 'Bulb'], 'D', '2.4'],
+  ['Which material appears under both bedding and brooding in the TR?', ['Rice hull', 'Coco coir', 'Saw dust', 'Rice straw'], 'A', '2.4'],
+  ['What do you check the finished brooding facility against?', ['The feed label', 'The installation design', 'The sales record', 'The chick count'], 'B', '2.4'],
+];
+const DOCS = {
+  info_sheet: `<h3>Information Sheet</h3>
+    <h4>Learning Objectives</h4><p>After reading this module, you must be able to:</p><ol><li>Install house equipment following the installation design. ${cite('2.1')}</li><li>Secure and prepare bedding materials. ${cite('2.2')} ${cite('2.3')}</li><li>Set up a brooding facility. ${cite('2.4')}</li></ol>
+    <h4>Introduction</h4><p>Chicks depend on their housing for food, water, warmth and a dry floor. This module shows you how to set up that housing before the chicks arrive.</p>
+    <h4>1.2.1 House Equipment</h4><p>House equipment is what the chickens use every day. The Training Regulation lists it as one of the materials for this competency (Technical Education and Skills Development Authority [TESDA], n.d.). Install each item in the position shown on your installation design. ${cite('2.1')}</p><ul><li><i>Feeding troughs</i></li><li><i>Waterers</i></li><li><i>Containers of concoction</i></li></ul>
+    <h4>1.2.2 Bedding Materials and Preparation</h4><p>Choose a bedding material that is easy to find in your locality. ${cite('2.2')} Common choices are <i>rice hull</i>, <i>saw dust</i>, <i>coco coir</i> and <i>rice straw</i>. Spread it over the floor area marked in the housing design. ${cite('2.3')}</p>
+    <figure><div>Illustration placeholder: floor plan with bedding, trough and waterer positions</div><figcaption>Figure 1. Position of bedding and house equipment.</figcaption></figure>
+    <h4>1.2.3 Brooding Facility Set-up</h4><p>A brooding facility keeps young chicks warm. It uses a <i>bulb</i> or <i>charcoal</i> for heat and <i>rice hull</i> as a supporting material. Set it up where the installation design shows it. ${cite('2.4')}</p>
+    <h4>Summary</h4><ul><li>The installation design decides where everything goes.</li><li>Local availability decides which bedding you use.</li><li>The brooding facility must be ready before the chicks arrive.</li></ul>
+    <h4>Self-Check</h4><p>Answer the 10 questions in the Self-Check for this module. The Answer Key is at the end of the module.</p>
+    <h4>References</h4><p>Technical Education and Skills Development Authority. (n.d.). <i>Training Regulations: Organic Agriculture Production NC II</i>.</p>`,
+  task_sheet: `<h3>Task Sheet: Set Up a Brooding Facility</h3>
+    <table><tr><th>Learning Outcome</th><td>LO 2: Set up cage equipment</td></tr><tr><th>Objective</th><td>Given the materials below, set up a brooding facility that matches the installation design. ${cite('2.4')}</td></tr><tr><th>Time Required</th><td>2 hours</td></tr></table>
+    <h4>Resources</h4><ul><li>Housing equipment installation design</li><li>Bulb or charcoal, and a one-gallon tin can</li><li>Rice hull or other bedding material</li><li>Feeding trough and water containers</li></ul>
+    <h4>Safety Requirements</h4><ul><li><b>PPE:</b> protective gloves, mask and rubber boots.</li><li><b>Hazards:</b> burns from the heat source, fire in dry bedding, and dust.</li><li><b>Precautions:</b> keep the heat source clear of dry bedding and let it cool before you move it.</li></ul>
+    <h4>Procedures</h4><ol><li>Read the installation design and mark the brooding area.</li><li>Spread the bedding over the marked area. ${cite('2.3')}</li><li>Install the feeding trough and waterer. ${cite('2.1')}</li><li>Set the heat source in the position shown. ${cite('2.4')}</li><li>Compare the finished set-up with the design and correct any difference.</li></ol>
+    <h4>Expected Output</h4><p>A brooding facility ready to receive chicks, with photos for your portfolio.</p>
+    <h4>Assessment Method</h4><ul><li>Observation with oral questioning</li><li>Product evaluation of the finished facility</li></ul>`,
+  self_check: `<h3>Self-Check</h3><p><b>Multiple choice.</b> Write the letter of the best answer.</p><ol class="mc">${MC.map(q => `<li>${q[0]} ${cite(q[3])}<span>${q[1].map((o, i) => `<i>${'ABCD'[i]}. ${o}</i>`).join(' ')}</span></li>`).join('')}</ol>`,
+  answer_key: `<h3>Answer Key</h3><table><tr><th>Item No.</th><th>Correct Answer</th></tr>${MC.map((q, i) => `<tr><td>${i + 1}</td><td>${q[2]}</td></tr>`).join('')}</table>`,
+};
+
+/* ---- shell ---- */
+const bucket = s => s === 'awaiting_review' ? 'waiting' : ['done', 'gaps', 'failed'].includes(s) ? 'finished' : 'active';
+function sidebar(v) {
+  const cur = { p: PROJECT, t: v.resumed ? range(S.los) : v.status ? 'LO not picked yet' : 'Adding sources', d: '22 Aug', s: v.key, cur: true };
+  const runs = (S.scene === 'empty' ? [] : [cur]).concat(tenant()?.runs ?? []);
+  const item = r => { const [t, c, i] = r.s ? STATUS[r.s] : ['Adding sources', 'mute', 'dot']; return `<button class="run" ${r.cur ? 'aria-current="page"' : 'data-act="toast" data-v="Only the Raise organic chicken run is mocked."'} title="${r.p} (${t})"><span class="c-${c}">${ic(i, 'st')}</span><span class="grow"><b class="trunc">${r.p}</b><small class="trunc">${r.t} · ${r.d}</small></span></button>`; };
+  const group = ([k, t]) => { const rs = runs.filter(r => bucket(r.s) === k); return rs.length ? `<h2>${t}</h2>${rs.map(item).join('')}` : ''; };
+  return `<div class="brand" title="AI-powered CBLM drafting for TESDA trainers">${ic('logo')}<span class="grow">CBLMate</span><button class="ib" data-act="side" aria-label="Hide sidebar" title="Hide sidebar">${ic('side')}</button></div>
+    <button class="nav" ${S.scene === 'empty' ? 'aria-current="page"' : ''} data-act="scene" data-v="empty">${ic('newc')}New chat</button>
+    <button class="nav" data-act="find" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K">${ic('search')}<span class="grow">Search</span><kbd>${/Mac/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}</kbd></button>
+    <div class="lists">${[['waiting', 'Needs you'], ['active', 'Active'], ['finished', 'Finished']].map(group).join('')}</div>${later() ? accountBar() : ''}`;
+}
+
+const face = (i, c = '') => `<span class="face ${c}">${ic(i)}</span>`;
+function accountBar() {
+  const t = tenant();
+  return t ? `<button class="acct" popovertarget="menu">${face('user')}<span class="grow"><b class="trunc">${PERSON}</b><small class="trunc" title="${t.role}, ${t.name}">${t.role} · ${t.name}</small></span>${ic('updown')}</button>`
+    : `<button class="acct" data-act="signin">${face('user')}<span class="grow"><b>Sign in</b><small>You are signed out</small></span></button>`;
+}
+function accountMenu() {
+  return `<h2>Institution</h2>${TENANTS.map(t => `<button data-act="tenant" data-v="${t.id}" ${t.id === S.tenant ? 'aria-current="true"' : ''}>${face('org', 'sm')}<span class="grow"><span class="trunc" style="display:block">${t.name}</span><small>${t.role}</small></span>${t.id === S.tenant ? `<span class="c-blue">${ic('check')}</span>` : ''}</button>`).join('')}<hr><button class="out" data-act="signout">${ic('signout')}Sign out</button>`;
+}
+
+const modelName = () => MODELS.flatMap(g => g.models).find(([id]) => id === S.model)[1];
+function modelPicker() {
+  return `<button type="button" class="model" popovertarget="models" aria-label="AI model: ${modelName()}"><span class="trunc">${modelName()}</span>${ic('chev')}</button>`;
+}
+
+function composer(v) {
+  const hint = { parsing: 'Reading your sources.', review: 'Check the match above, then generate.', failed: 'Replace the Session Plan above to try again.' }[S.scene] || (v.live ? 'The run is in progress.' : 'Your documents are ready above.');
+  if (!later()) return `<div class="comp row"><button class="ib" data-act="tab" data-v="documents" aria-label="Open documents">${ic('plus')}</button><span class="grow sub">${hint}</span></div>`;
+  return `<form class="comp" id="ask"><label class="sr" for="q">Message</label><textarea id="q" placeholder="Ask about this run's sources or sections"></textarea>
+    <div class="row"><button type="button" class="ib sm" data-act="tab" data-v="documents" aria-label="Attach files" title="Attach files">${ic('plus')}</button><span class="sub grow">${hint}</span>${badge('', '', 'Later')}${modelPicker()}<button class="send" aria-label="Send">${ic('up')}</button></div></form>`;
+}
+
+/* ---- motion: snapshot before a render, then animate only what differs. One highlight leads: the blue row moves
+   from the agent that finished to the one now working, and back up to the drafter when the validator sends a section back. ---- */
+const OUT = 'cubic-bezier(.23,1,.32,1)', MOVE = 'cubic-bezier(.77,0,.175,1)', STILL = matchMedia('(prefers-reduced-motion: reduce)');
+const all = s => [...document.querySelectorAll(s)], drawn = e => !!e?.getClientRects().length;
+let was = null, shown = null; // was: before this batch of renders. shown: what the last render put on screen.
+const GLIDES = [['.tablist', '[aria-selected=true]', 200], ['.seg', '[aria-pressed=true]', 200], ['.agents', '.act.on', 420]];
+const place = (host, el) => { const h = $(host), e = h?.querySelector(el); if (!drawn(e)) return null; const a = h.getBoundingClientRect(), b = e.getBoundingClientRect(); return { x: b.left - a.left, y: b.top - a.top, w: b.width, h: b.height }; };
+const snapshot = () => shown && { ...shown, spots: GLIDES.map(([h, e]) => place(h, e)), atts: all('[data-att]').map(e => e.dataset.att), p: $('.bar[data-p]')?.dataset.p, rows: Object.fromEntries(all('[data-k]').map(e => [e.dataset.k, e.dataset.s])),
+  ...Object.fromEntries(['side', 'main', 'panel', 'col'].map(k => { const e = $(k === 'main' ? '.main' : '#' + k); return [k, drawn(e) && !e.hidden ? e.getBoundingClientRect() : null]; })) };
+/* A copy of the highlight slides from the old place to the new one, then hands over to the real one. */
+function glide([host, sel, ms], a) {
+  const b = place(host, sel); if (!a || !b || Math.abs(a.x - b.x) + Math.abs(a.y - b.y) < 1) return;
+  const el = $(host).querySelector(sel), line = host === '.seg', g = document.createElement('div'), css = getComputedStyle(el), o = { duration: ms, easing: ms > 300 ? MOVE : OUT };
+  g.className = 'ghost'; g.setAttribute('aria-hidden', 'true');
+  g.style.cssText = `left:${b.x}px;top:${b.y + (line ? b.h - 2 : 0)}px;width:${b.w}px;height:${line ? 2 : b.h}px;transform-origin:0 0;background:${line ? css.borderBottomColor : css.backgroundColor}`;
+  $(host).append(g); el.animate(line ? { borderBottomColor: ['transparent', 'transparent'] } : { backgroundColor: ['transparent', 'transparent'] }, o);
+  g.animate({ transform: [`translate(${a.x - b.x}px,${a.y - b.y}px) scaleX(${a.w / b.w})`, 'none'] }, o).finished.then(() => g.remove(), () => g.remove());
+}
+/* A status that changed: checks draw themselves, a retry turns back, anything else settles in. */
+function settle(row, i) {
+  const svg = row.querySelector('svg'), o = { duration: 260, delay: Math.min(i * 40, 240), easing: OUT, fill: 'backwards' };
+  if (row.dataset.s !== 'check') return svg.animate({ opacity: [0, 1], transform: [row.dataset.s === 'refresh' ? 'rotate(200deg)' : 'scale(.7)', 'none'] }, o);
+  const p = svg.firstElementChild; p.setAttribute('pathLength', 1); p.animate({ strokeDasharray: ['1 1', '1 1'], strokeDashoffset: [1, 0], opacity: [0, 1, 1] }, o);
+}
+/* Asides push the chat over. The frame opens from its old edge and the text slides, so nothing reflows more than once.
+   When the chat gets narrower its text snaps instead, because sliding it would cut words off at the new edge. */
+function reflow(a) {
+  const o = { duration: 240, easing: OUT };
+  const grow = (el, x) => { const y = el.getBoundingClientRect(), l = Math.max(0, x.left - y.left), r = Math.max(0, y.right - x.right); if (l + r > 1) el.animate({ clipPath: [`inset(0 ${r}px 0 ${l}px round 10px)`, 'inset(0 round 10px)'] }, o); };
+  grow($('.main'), a.main);
+  const c = $('#col').getBoundingClientRect(), dx = a.col ? a.col.left + a.col.width / 2 - c.left - c.width / 2 : 0;
+  if (a.scene === S.scene && Math.abs(dx) > 1 && a.main.width < $('.main').clientWidth) ['#col', '#composer'].forEach(s => $(s).animate({ transform: [`translateX(${dx}px)`, 'none'] }, o));
+  if (S.side && !NARROW.matches && !a.side) $('#side').animate({ opacity: [0, 1], transform: ['translateX(-16px)', 'none'] }, o);
+  if (S.panel && !TIGHT.matches) a.panel ? grow($('#panel'), a.panel) : $('#panel').animate({ opacity: [0, 1], transform: ['translateX(16px)', 'none'] }, o);
+}
+function motion(a) {
+  if (!a || document.documentElement.classList.contains('kb')) return;
+  if (['tab', 'sub', 'doc'].some(k => a[k] !== shown[k]) && S.panel) $('#pb').animate({ opacity: [0, 1] }, { duration: 140, easing: 'ease' });
+  if (STILL.matches) return;
+  reflow(a); if (a.panel && S.panel) GLIDES.forEach((g, i) => glide(g, a.spots[i]));
+  all('[data-k]').filter(e => a.rows[e.dataset.k] && a.rows[e.dataset.k] !== e.dataset.s && drawn(e)).forEach(settle);
+  all('[data-att]').filter(e => a.scene === 'sources' && !a.atts.includes(e.dataset.att)).forEach(e => e.animate({ opacity: [0, 1], transform: ['scale(.96)', 'none'] }, { duration: 180, easing: OUT }));
+  all('.bar[data-p]').forEach(e => { if (a.p != null && +a.p !== +e.dataset.p) e.firstElementChild.animate({ transform: [`translateX(${a.p - 100}%)`, `translateX(${e.dataset.p - 100}%)`] }, { duration: 420, easing: MOVE }); });
+  if (a.total === shown.total && shown.ok > a.ok) all('.bar i').forEach(e => e.animate({ transform: [`translateX(${a.ok / a.total * 100 - 100}%)`, e.style.transform] }, { duration: 420, easing: MOVE }));
+}
+
+function render(keepScroll) {
+  if (!was && shown) { was = snapshot(); queueMicrotask(() => { const a = was; was = null; motion(a); }); } // one action can render twice; animate the net change
+  const v = view(), openable = v.docs.filter(d => d.status === 'ok').length;
+  const chip = (act, k, on, t) => `<button data-act="${act}" data-v="${k}" aria-pressed="${on}">${t}</button>`;
+  $('#scenes').innerHTML = Object.entries(SCENES).map(([k, s]) => chip('scene', k, S.scene === k, s[0])).join('');
+  $('#scopes').innerHTML = chip('scope', 'mvp', !later(), 'MVP') + chip('scope', 'later', later(), 'With later features');
+  [$('#app'), document.body].forEach(e => e.classList.toggle('light', S.light)); $('#side').hidden = $('#grip-side').hidden = !S.side; $('#cwrap').hidden = !v.status;
+  $('#side').innerHTML = sidebar(v);
+  $('#head').innerHTML = `${S.side ? '' : `<button class="ib" style="margin-left:-8px" data-act="side" aria-label="Show sidebar" title="Show sidebar">${ic('side')}</button>`}<div class="grow">${v.status ? `<h1 class="trunc">${PROJECT}</h1>` : ''}</div>${v.key ? `<span class="state"><span class="c-${STATUS[v.key][1]}">${ic(STATUS[v.key][2])}</span>${STATUS[v.key][0]}</span>` : ''}<button class="ib" data-act="theme" aria-label="Switch to ${S.light ? 'dark' : 'light'} mode" title="Switch theme">${ic(S.light ? 'sun' : 'moon')}</button>${S.panel ? '' : `<button class="ib" data-act="panel" aria-label="Show side panel" title="Show side panel">${ic('panel')}</button>`}${later() && tenant() ? `<button class="mini ${S.side ? '' : 'on'}" popovertarget="menu" aria-label="Account: ${PERSON}, ${tenant().role}" title="${PERSON}, ${tenant().role}">${face('user', 'sm')}</button>` : ''}`;
+  const th = $('#thread'), y = th.scrollTop; $('#col').innerHTML = thread(v); $('#composer').innerHTML = composer(v);
+  const p = $('#panel'), py = p.querySelector('.pbody')?.scrollTop; p.hidden = $('#grip-panel').hidden = !S.panel; p.classList.toggle('wide', S.tab === 'canvas' && !!S.doc && !!v.docs.length);
+  const tabs = [['documents', 'Documents', (v.status ? 3 : Object.values(S.src).filter(x => x === 'ok').length) + v.docs.length], ['activity', 'Activity', v.events.length], ['canvas', 'Canvas', openable]];
+  p.innerHTML = `<div class="tabs"><div class="tablist" role="tablist" aria-label="Run panel">${tabs.map(([k, l, n]) => `<button role="tab" id="t-${k}" aria-selected="${S.tab === k}" tabindex="${S.tab === k ? 0 : -1}" aria-controls="pb" data-act="tab" data-v="${k}">${l}<span class="n">${n}</span></button>`).join('')}</div><button class="ib" data-act="panel" aria-label="Close panel" title="Close panel">${ic('close')}</button></div>
+    <div class="pbody ${S.tab === 'canvas' ? 'flush' : ''}" id="pb" role="tabpanel" aria-labelledby="t-${S.tab}">${S.tab === 'documents' ? documents(v) : S.tab === 'canvas' ? canvas(v) : `<div class="seg"><button data-act="sub" data-v="agents" aria-pressed="${S.sub === 'agents'}">Agents live</button><button data-act="sub" data-v="report" aria-pressed="${S.sub === 'report'}">Report</button></div>${S.sub === 'agents' ? agents(v) : report(v)}`}</div>`;
+  if (keepScroll) { th.scrollTop = y; if (py) p.querySelector('.pbody').scrollTop = py; }
+  const say = v.key ? STATUS[v.key][0] + (S.scene === 'retry' ? '. A section failed validation and is being redrafted.' : '') : '';
+  if ($('#announce').textContent !== say) $('#announce').textContent = say;
+  $('#trace').hidden = true; caret = null; editorStatus(); shown = { scene: S.scene, tab: S.tab, sub: S.sub, doc: S.doc, ok: v.ok, total: v.total };
+  history.replaceState(null, '', `#${S.scene}/${S.tab}${S.tab === 'activity' && S.sub === 'report' ? '-report' : ''}/${S.scope}${S.tab === 'canvas' && S.doc ? '/' + S.doc : ''}`);
+}
+
+/* ============================ interaction ============================ */
+const NO_AUTH = 'Auth has no endpoint yet, see DESIGN_SPEC.md §7';
+const call = t => { $('#call').textContent = t; };
+let tm; const toast = t => { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(tm); tm = setTimeout(() => el.classList.remove('on'), 2600); };
+function go(scene, tab) {
+  if (scene !== 'empty') S.tenant ??= TENANTS[0].id; // the state switcher never shows a run while signed out
+  S.scene = scene; S.asked = []; S.chat = []; S.thoughts.clear(); S.note = ''; S.doc = null; if (!['done', 'gaps'].includes(scene)) S.drafts = {}; // a new run replaces the sections
+  S.src = scene === 'sources' ? { tr: 'ok', cbc: 'bad' } : {};
+  const v = view(); S.panel = !!v.status && !TIGHT.matches; if (NARROW.matches) S.side = false;
+  S.tab = tab || (v.status ? 'activity' : 'documents'); if (!tab) S.sub = 'agents';
+  call(!v.status ? 'POST /projects/{id}/sources' : S.scene === 'review' ? `GET /projects/${PROJ}/structure` : v.live ? `GET /jobs/${JOB}  every 2s` : v.status === 'failed' ? `GET /jobs/${JOB}  status: failed` : `GET /projects/${PROJ}/documents`);
+  render(); const th = $('#thread'); th.scrollTop = v.live ? th.scrollHeight : 0;
+  const c = th.querySelector('.card.review'); // show the whole decision, keeping as much of the thread above it as fits
+  if (c) { const a = c.getBoundingClientRect(), b = th.getBoundingClientRect(); th.scrollTop += Math.min(a.bottom - b.bottom + 24, a.top - b.top - 8); /* 24: the composer fade */ }
+  const o = !v.live && th.querySelector('.call-out[role=status]'); // a finished run opens on its outcome, with the documents under it
+  if (o) th.scrollTop += o.getBoundingClientRect().top - th.getBoundingClientRect().top - 16;
+}
+const NARROW = matchMedia('(max-width: 1180px)'), TIGHT = matchMedia('(max-width: 900px)');
+let traceFrom;
+function closeDrawer() {
+  const act = NARROW.matches && S.side ? 'side' : TIGHT.matches && S.panel ? 'panel' : null;
+  if (act) { ACT[act](); $(`#head [data-act="${act}"]`)?.focus(); }
+}
+/* the reply to a click arrives with a short rise, so the eye finds it. State switching stays instant. */
+function arrive() {
+  $('.msg:last-child')?.animate([{ opacity: 0, transform: STILL.matches ? 'none' : 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: OUT });
+}
+const ACT = {
+  scene: v => { if (v !== 'review') { if (!S.los.length) S.los = LOS.map(l => l.id); } else S.los = LOS.map(l => l.id); go(v); },
+  scope: v => { S.scope = v; if (!tenant()) return go('empty'); render(1); }, theme: () => { S.light = !S.light; render(1); }, side: () => { S.side = !S.side; render(1); }, sub: v => { S.sub = v; if (v === 'report') call(`GET /jobs/${JOB}/report`); render(1); },
+  tab: v => { S.tab = v; S.panel = true; render(1); }, panel: () => { S.panel = !S.panel; render(1); },
+  report: () => { S.tab = 'activity'; S.sub = 'report'; S.panel = true; call(`GET /jobs/${JOB}/report`); render(1); },
+  src: v => { const [r, s] = v.split(':'), keep = { ...S.src, [r]: s }, chat = S.chat; if (S.scene === 'empty') go('sources', 'documents'); S.src = keep; S.chat = chat; call(`POST /projects/{id}/sources  role=${r}`); render(1); },
+  tenant: v => { $('#menu').hidePopover(); if (v !== S.tenant) { S.tenant = v; S.page = null; go('empty'); call(NO_AUTH); toast(`Switched to ${tenant().name}`); } accountButton()?.focus(); },
+  signin: () => { S.tenant = TENANTS[0].id; go('empty'); call(NO_AUTH); accountButton()?.focus(); },
+  signout: () => { $('#menu').hidePopover(); S.tenant = null; S.page = null; go('empty'); call(NO_AUTH); $('[data-act="signin"]')?.focus(); },
+  send: () => {
+    const q = S.draft.trim(), ready = Object.keys(SOURCES).every(k => S.src[k] === 'ok');
+    if (!ready && !q) return;
+    S.draft = '';
+    if (ready) { go('parsing'); S.note = q; render(); arrive(); return call(`POST /projects/${PROJ}/parse`); }
+    S.chat.push(q); render(1); arrive(); $('#thread').scrollTop = 1e6; $('#q0').focus(); call('Chat without sources has no endpoint yet');
+  },
+  lo: v => { S.los = LOS.map(l => l.id).filter(id => id === v ? !S.los.includes(id) : S.los.includes(id)); render(1); $(`input[data-v="${v}"]`)?.focus(); },
+  resume: () => { const ids = S.los; go('drafting'); arrive(); call(`POST /jobs/${JOB}/resume  {uc_id, lo_ids: [${ids.join(', ')}]}`); },
+  replace: () => { go('sources', 'documents'); S.src = { tr: 'ok', cbc: 'ok' }; render(); },
+  rerun: () => { const v = view(); $('#rr-p').textContent = v.status === 'failed' ? 'This starts a completely new run from the same three sources. It will stop again for your review before drafting.' : `This starts a completely new run. All ${v.total} documents are regenerated, including the ${v.ok} that succeeded. There is no way to retry just one section. It will stop again for your review before drafting.`; $('#rerun').returnValue = ''; $('#rerun').showModal(); },
+  doc: v => { S.doc = v; S.tab = 'canvas'; S.panel = true; call(`GET /projects/${PROJ}/documents  content of ${v.replace(':', ' ')}`); render(1); $('.paper-wrap')?.scrollTo(0, 0); },
+  closedoc: () => { S.doc = null; render(1); },
+  dl: v => { call(`GET /documents/{doc_id}/download`); toast(`Mockup: would download ${v.replace(':', '-')}.docx`); },
+  toast, saveedit: () => {
+    const d = S.drafts[S.doc]; if (!d || d.html === d.saved) return;
+    d.saved = d.html; d.version++; const n = editorStatus().length; $('#paper').focus();
+    toast(n ? `Saved as version ${d.version}. Fix the ${n === 1 ? 'issue' : `${n} issues`} below before you use it.` : `Saved as version ${d.version}.`);
+  },
+  zoom: v => { S.zoom = v; render(1); }, header: () => openHeader(),
+  revert: (_, b) => {
+    if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Discard your edits?'; b.onblur = () => { delete b.dataset.sure; b.textContent = 'Restore original'; }; b.focus(); return; }
+    delete S.drafts[S.doc]; render(1); $('#paper').focus(); toast('Restored the generated version.');
+  },
+  fmt: v => {
+    const [c, val] = v.split(':'), paper = $('#paper'), sel = getSelection(), at = caret; paper.focus();
+    if (at) { sel.removeAllRanges(); sel.addRange(at); }
+    const off = c === 'formatBlock' && document.queryCommandValue(c) === val; // the active heading toggles back to a paragraph
+    document.execCommand(c, false, c === 'insertHTML' ? INSERT[val] : off ? 'p' : val || null); toolbarState();
+  },
+  trace: (n, el) => {
+    const l = LOS.find(x => x.acs[n]), a = l.acs[n], t = $('#trace'), r = el.getBoundingClientRect();
+    t.innerHTML = `<dl><dt>CBC assessment criterion ${n}, ${l.id}</dt><dd>${a[0]}</dd><dt>TR performance criterion ${n}, AGR612301, PDF p. 32</dt><dd>${a[1]}</dd><dt>Session Plan topics</dt><dd>${l.topics[0].slice(0, 5)} to ${l.topics.at(-1).slice(0, 5)}</dd></dl>`;
+    t.tabIndex = -1; traceFrom = el; t.hidden = false; t.style.left = Math.max(8, Math.min(r.left, innerWidth - 332)) + 'px'; t.style.top = (r.bottom + t.offsetHeight + 12 > innerHeight ? r.top - t.offsetHeight - 6 : r.bottom + 6) + 'px'; t.style.setProperty('--from', r.bottom + t.offsetHeight + 12 > innerHeight ? 'bottom' : 'top'); t.focus();
+  },
+};
+const accountButton = () => [...document.querySelectorAll('[popovertarget="menu"]')].find(e => e.offsetParent && !e.closest('[hidden]'));
+$('#menu').addEventListener('beforetoggle', e => {
+  if (e.newState !== 'open') return;
+  const m = $('#menu'), r = accountButton().getBoundingClientRect(), below = r.top < innerHeight / 2;
+  m.innerHTML = accountMenu(); m.style.setProperty('--from', below ? 'top' : 'bottom');
+  m.style.left = Math.max(8, Math.min(r.left, innerWidth - 296)) + 'px';
+  m.style.top = below ? r.bottom + 8 + 'px' : 'auto'; m.style.bottom = below ? 'auto' : innerHeight - r.top + 8 + 'px';
+});
+['keydown', 'pointerdown'].forEach(t => document.addEventListener(t, () => document.documentElement.classList.toggle('kb', t === 'keydown'), true));
+document.addEventListener('mousedown', e => { if (e.target.closest('.tools')) e.preventDefault(); });
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!e.target.closest('#trace') && b?.dataset.act !== 'trace') $('#trace').hidden = true;
+  if (NARROW.matches && S.side && !e.target.closest('#side, #menu, .mockbar, [data-act="side"]') && document.contains(e.target)) { S.side = false; render(1); return; }
+  if (!b || b.disabled) return; const { act, v } = b.dataset;
+  const had = document.activeElement === b; ACT[act](v, b);
+  if (had && !document.contains(b)) all(`[data-act="${act}"]`).find(e => (e.dataset.v ?? '') === (v ?? '') && !e.closest('[hidden]'))?.focus();
+});
+document.addEventListener('toggle', e => { const id = e.target.dataset?.think; if (id) S.thoughts[e.target.open ? 'add' : 'delete'](id); }, true); // toggle does not bubble
+document.addEventListener('submit', e => { if (e.target.id !== 'ask') return; e.preventDefault(); const q = $('#q').value.trim(); if (!q) return;
+  if (!view().docs.length) return toast('Chat answers are scripted for finished runs only.'); S.asked.push(q); render(1); arrive(); $('#thread').scrollTop = 1e6; });
+document.addEventListener('input', e => {
+  if (e.target.id === 'paper') edited();
+  if (e.target.id === 'q0') { S.draft = e.target.value; $('[data-act="send"]').disabled = !S.draft.trim() && !Object.keys(SOURCES).every(k => S.src[k] === 'ok'); }
+});
+document.addEventListener('selectionchange', toolbarState);
+document.addEventListener('paste', e => { if (!e.target.closest?.('#paper')) return; e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain')); }); // Word styles stay out of the template
+window.addEventListener('beforeunload', e => { if (Object.values(S.drafts).some(d => d.html !== d.saved)) e.preventDefault(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if (!$('#trace').hidden) { $('#trace').hidden = true; traceFrom?.focus(); }
+    else if (!$('dialog[open]') && !$('#menu').matches(':popover-open') && !$('#models').matches(':popover-open')) closeDrawer();
+  }
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's' && $('#save')) { e.preventDefault(); return ACT.saveedit(); }
+  if (e.target.closest('.tools')) {
+    const bs = [...document.querySelectorAll('.tools button')], i = bs.indexOf(e.target), n = { ArrowLeft: bs.at(i - 1), ArrowRight: bs[(i + 1) % bs.length], Home: bs[0], End: bs.at(-1) }[e.key];
+    if (n) { e.preventDefault(); bs.forEach(b => { b.tabIndex = b === n ? 0 : -1; }); n.focus(); } return;
+  }
+  if (e.target.matches('[role=tab]')) {
+    const ks = ['documents', 'activity', 'canvas'], i = ks.indexOf(S.tab), k = { ArrowLeft: ks.at(i - 1), ArrowRight: ks[(i + 1) % 3], Home: ks[0], End: ks[2] }[e.key];
+    if (k) { e.preventDefault(); ACT.tab(k); $('#t-' + k).focus(); } return;
+  }
+  if (['q', 'q0'].includes(e.target.id) && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.target.form ? e.target.form.requestSubmit() : ACT.send(); }
+  if (e.target.closest('input, textarea, select, dialog, [role=separator], [contenteditable=true]') || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+  const k = Object.keys(SCENES), i = k.indexOf(S.scene) + (e.key === 'ArrowRight' ? 1 : -1); if (k[i]) ACT.scene(k[i]);
+});
+/* Search modal. Items are rebuilt on every open, so they follow the signed-in institution and the current state. */
+let found = [], hit = 0;
+const findItems = () => {
+  const v = view(), cur = S.scene === 'empty' ? [] : [{ p: PROJECT, s: v.key, cur: true }];
+  const runs = cur.concat(tenant()?.runs ?? []).map(r => ({ g: 'Runs', i: r.s ? STATUS[r.s][2] : 'dot', t: r.p, d: r.s ? STATUS[r.s][0] : 'Adding sources', run: () => r.cur || toast('Only the Raise organic chicken run is mocked.') }));
+  const states = Object.entries(SCENES).map(([k, s]) => ({ g: 'Mock states', i: 'panel', t: s[0], d: 'Jump to state', run: () => ACT.scene(k) }));
+  const acts = [{ g: 'Actions', i: 'panel', t: S.side ? 'Hide sidebar' : 'Show sidebar', d: '', run: () => ACT.side() }, { g: 'Actions', i: 'panel', t: S.light ? 'Switch to dark theme' : 'Switch to light theme', d: '', run: () => ACT.theme() }];
+  return runs.concat(states, acts);
+};
+function paintFind() {
+  const q = $('#find-q').value.trim().toLowerCase();
+  found = findItems().filter(x => `${x.t} ${x.d} ${x.g}`.toLowerCase().includes(q));
+  hit = Math.min(hit, Math.max(found.length - 1, 0));
+  let g = '';
+  $('#find-list').innerHTML = found.length ? found.map((x, n) => (x.g !== g ? `<li role="presentation" class="grp">${g = x.g}</li>` : '') +
+    `<li role="option" id="find-${n}" data-n="${n}" aria-selected="${n === hit}">${ic(x.i)}<b class="trunc">${esc(x.t)}</b><small>${esc(x.d)}</small></li>`).join('') : `<li role="presentation" class="none">No match for "${esc($('#find-q').value.trim())}"</li>`;
+  $('#find-q').setAttribute('aria-activedescendant', found.length ? `find-${hit}` : '');
+  $('#find-n').textContent = found.length ? `${found.length} result${found.length > 1 ? 's' : ''}` : 'No results';
+  $('#find-' + hit)?.scrollIntoView({ block: 'nearest' });
+}
+const openFind = () => { const d = $('#find'); if (d.open) return; $('#find-q').value = ''; hit = 0; paintFind(); d.showModal(); };
+const pickFind = n => { const x = found[n]; if (!x) return; $('#find').close(); x.run(); };
+ACT.find = openFind;
+document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#find').open ? $('#find').close() : openFind(); }
+});
+/* model combobox: type to filter by model or provider, arrows move, Enter picks */
+let modelHit = 0, modelFound = [];
+function paintModels() {
+  const q = $('#model-q').value.trim().toLowerCase();
+  modelFound = MODELS.flatMap(g => g.models.map(([id, name]) => ({ id, name, group: g.provider }))).filter(m => `${m.name} ${m.group}`.toLowerCase().includes(q));
+  modelHit = Math.max(0, Math.min(modelHit, modelFound.length - 1));
+  let g = '';
+  $('#model-list').innerHTML = modelFound.length ? modelFound.map((m, n) => (m.group !== g ? `<li role="presentation" class="grp">${g = m.group}</li>` : '') +
+    `<li role="option" id="model-${n}" data-n="${n}" class="${n === modelHit ? 'on' : ''}" aria-selected="${m.id === S.model}">${m.name}${ic('check')}</li>`).join('') : '<li role="presentation" class="none">No matching model</li>';
+  $('#model-q').setAttribute('aria-activedescendant', modelFound.length ? `model-${modelHit}` : '');
+  $('#model-' + modelHit)?.scrollIntoView({ block: 'nearest' });
+}
+function pickModel(n) {
+  const m = modelFound[n]; if (!m) return; S.model = m.id;
+  all('button.model').forEach(b => { b.querySelector('span').textContent = m.name; b.setAttribute('aria-label', `AI model: ${m.name}`); });
+  $('#models').hidePopover(); all('button.model').find(drawn)?.focus();
+}
+$('#models').addEventListener('beforetoggle', e => {
+  if (e.newState !== 'open') return;
+  const p = $('#models'), r = all('button.model').find(drawn).getBoundingClientRect();
+  p.style.left = Math.max(8, Math.min(r.right - 240, innerWidth - 248)) + 'px'; p.style.top = 'auto'; p.style.bottom = innerHeight - r.top + 8 + 'px';
+  $('#model-q').value = ''; modelHit = MODELS.flatMap(g => g.models).findIndex(([id]) => id === S.model); paintModels();
+});
+$('#models').addEventListener('toggle', e => { if (e.newState === 'open') $('#model-q').focus(); });
+$('#model-q').addEventListener('input', () => { modelHit = 0; paintModels(); });
+$('#model-q').addEventListener('keydown', e => {
+  const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+  if (step && modelFound.length) { e.preventDefault(); modelHit = (modelHit + step + modelFound.length) % modelFound.length; paintModels(); }
+  else if (e.key === 'Enter') { e.preventDefault(); pickModel(modelHit); }
+  else if (e.key === 'Tab') $('#models').hidePopover();
+});
+$('#model-list').addEventListener('click', e => { const o = e.target.closest('[role=option]'); if (o) pickModel(+o.dataset.n); });
+$('#find-q').addEventListener('input', () => { hit = 0; paintFind(); });
+$('#find-q').addEventListener('keydown', e => {
+  const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+  if (step && found.length) { e.preventDefault(); hit = (hit + step + found.length) % found.length; paintFind(); }
+  else if (e.key === 'Home' && found.length) { e.preventDefault(); hit = 0; paintFind(); }
+  else if (e.key === 'End' && found.length) { e.preventDefault(); hit = found.length - 1; paintFind(); }
+  else if (e.key === 'Enter') { e.preventDefault(); pickFind(hit); }
+});
+$('#find-list').addEventListener('click', e => { const o = e.target.closest('[role=option]'); if (o) pickFind(+o.dataset.n); });
+$('#find-list').addEventListener('pointermove', e => { const o = e.target.closest('[role=option]'); if (o && +o.dataset.n !== hit) { $('#find-' + hit)?.setAttribute('aria-selected', 'false'); hit = +o.dataset.n; o.setAttribute('aria-selected', 'true'); $('#find-q').setAttribute('aria-activedescendant', o.id); } });
+$('#find').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); }); // the backdrop counts as the dialog itself
+$('#hdr').addEventListener('input', e => { if (e.target.name) { form[e.target.name] = e.target.value; previewHeader(); } });
+$('#hdr').addEventListener('change', e => { if (e.target.id === 'hdr-file') { headerFile(e.target.files[0]); e.target.value = ''; } });
+$('#hdr').addEventListener('click', e => {
+  const id = e.target.closest('button')?.id;
+  if (id === 'hdr-pick') $('#hdr-file').click();
+  if (id === 'hdr-drop') { form.logo = ''; previewHeader(); $('#hdr-pick').focus(); }
+  if (id === 'hdr-reset') openHeader(pageDefaults());
+  if (id === 'hdr-cancel') $('#hdr').close();
+});
+$('#hdr').addEventListener('submit', () => {
+  S.page = { ...form, inst: form.inst.trim(), ver: form.ver.trim(), extra: form.extra.trim() };
+  render(1); toast(`Header applied to all ${view().total} documents.`); call('Header settings have no endpoint yet, see DESIGN_SPEC.md');
+});
+$('#hdr').addEventListener('close', () => $('[data-act="header"]')?.focus());
+$('#rerun').addEventListener('close', () => { if ($('#rerun').returnValue === 'yes') { go('parsing'); arrive(); call(`POST /projects/${PROJ}/parse`); } });
+
+/* Resizable asides. The Canvas keeps its own width, because reading a document needs more room than a list. */
+const ASIDES = {
+  side: { min: 200, max: 400, dir: 1, prop: () => '--side-w' },
+  panel: { min: 340, max: 860, dir: -1, prop: () => $('#panel').classList.contains('wide') ? '--canvas-w' : '--panel-w' },
+};
+for (const [id, a] of Object.entries(ASIDES)) {
+  const el = $('#' + id), g = $('#grip-' + id), width = () => el.getBoundingClientRect().width;
+  const max = () => Math.min(a.max, width() + $('.main').getBoundingClientRect().width - 400);
+  const report = () => { g.setAttribute('aria-valuemin', a.min); g.setAttribute('aria-valuemax', Math.round(max())); g.setAttribute('aria-valuenow', Math.round(width())); };
+  const set = w => { el.style.setProperty(a.prop(), Math.round(Math.max(a.min, Math.min(max(), w))) + 'px'); report(); };
+  g.addEventListener('pointerdown', e => {
+    if (e.button || g.classList.contains('on')) return; e.preventDefault(); g.focus({ focusVisible: false }); g.setPointerCapture(e.pointerId);
+    const x = e.clientX, w = width(), move = m => set(w + (m.clientX - x) * a.dir);
+    g.classList.add('on'); document.body.classList.add('dragging'); g.addEventListener('pointermove', move);
+    g.addEventListener('lostpointercapture', () => { g.removeEventListener('pointermove', move); g.classList.remove('on'); document.body.classList.remove('dragging'); }, { once: true });
+  });
+  g.addEventListener('dblclick', () => { el.style.removeProperty(a.prop()); report(); });
+  g.addEventListener('keydown', e => {
+    const w = { ArrowLeft: width() - 16 * a.dir, ArrowRight: width() + 16 * a.dir, Home: a.min, End: a.max }[e.key];
+    if (w !== undefined) { e.preventDefault(); set(w); }
+  });
+  new ResizeObserver(report).observe(el);
+}
+new ResizeObserver(layoutPage).observe($('#panel'));
+
+NARROW.addEventListener('change', () => { S.side = !NARROW.matches; render(1); });
+TIGHT.addEventListener('change', () => { S.panel = !TIGHT.matches && !!view().status; render(1); });
+
+/* deep links: #scene/tab/scope/doc */
+if (S.light) document.body.classList.add('light');
+(function boot() {
+  const [sc, tab, scope, doc] = decodeURIComponent(location.hash.slice(1)).split('/');
+  if (scope === 'mvp') S.scope = 'mvp';
+  const rep = tab === 'activity-report'; go(SCENES[sc] ? sc : 'empty', ['documents', 'activity', 'canvas'].includes(tab) ? tab : rep ? 'activity' : undefined);
+  if (rep) S.sub = 'report'; if (doc) S.doc = doc; shown = null; render(1); // no motion on load
+})();
+</script>
+</body>
+</html>

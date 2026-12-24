@@ -7,8 +7,6 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
 
-# role: 'tr' | 'cbc' | 'reference'
-
 
 class SourceUpload(Base):
     __tablename__ = "source_uploads"

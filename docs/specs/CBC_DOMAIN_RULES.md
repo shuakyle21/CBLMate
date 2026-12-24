@@ -246,6 +246,11 @@ performance) → Time Required → Resources (tools/equipment/materials, based o
 → Safety Requirements (PPE, hazards, precautions) → Procedures (step-by-step) →
 Expected Output (product or service) → Assessment Method, **at least two methods**.
 
+**Performance Criteria Checklist (required, confirmed 2026-12-24).** Every Task, Operation
+and Job Sheet is followed by one, titled with the sheet's number (`Performance Criteria
+Checklist 1.1-1`), with columns `CRITERIA | Yes | No` under "Did you…". One row per
+procedure step, tied to the step number. Wording may differ from the step.
+
 ### Citation
 
 APA 7th Edition. In-text `(Author, Year)`. Books: `Author. (Year). Title. Publisher.`
@@ -294,10 +299,27 @@ Observed column structure from the sample:
 
 **Numbering is load-bearing and cross-referential:** topic `1.1.1` binds Information
 Sheet 1.1.1, Self-Check 1.1.1, and Answer Key 1.1.1. `parse_session_plan` extracts it,
-`draft_cblm` reuses it verbatim for every section it drafts under that topic. The sample
-document is internally inconsistent (`Self-Check 1.1-1` vs `Self-Check 1.1.1`);
-**canonical form is `1.1.1`** (dot-separated, matches the Information-Sheet/topic
-binding), normalized during parsing, deterministically, no LLM judgment involved.
+`draft_cblm` keeps that number for every section it drafts under that topic. Source
+documents mix `1.1.1` and `1.1-1`; both mean the same sheet. **The CBLM prints `1.1-1`**
+(confirmed 2026-12-24, reversing the earlier `1.1.1`). Compare numbers as a normalized
+tuple, deterministically, no LLM judgment involved.
+
+### Missing sheets (confirmed 2026-12-24)
+
+Before drafting, at the trainer review, warn about:
+
+- any topic or LO that is missing or has no listed activities;
+- any sheet number used twice.
+
+After drafting, the validator (no LLM) checks that every listed sheet exists:
+
+- match **per LO**, on sheet type and number. A document-wide match lets one LO's sheet
+  hide another's missing one;
+- a sheet counts only if it really exists. A mention in an activities table does not count;
+- every Task, Operation or Job Sheet has its checklist, with matching row count and step
+  numbers;
+- on failure, retry that section twice, then mark it failed, warn the trainer by name and
+  continue with the rest (`SYSTEM_DESIGN.md` §5).
 
 ### Number of Information Sheets per topic: read from the Session Plan
 

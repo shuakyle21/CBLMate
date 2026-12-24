@@ -300,11 +300,13 @@ There are three separate retry and failure layers. Don't conflate them.
 
 2. **Validation failure → LangGraph retry edge** (the graded conditional branching).
    Validator fails a specific LO's CBLM section → route back to that section's Drafter
-   with the validation failure reason appended to its prompt context. (Session Plan has
+   with the validation failure reason appended to its prompt context. A sheet the Session
+   Plan lists but the draft lacks is such a failure; the matching rules are in
+   `CBC_DOMAIN_RULES.md` §9. (Session Plan has
    no drafter and nothing to validate here. It is its own failure mode, e.g. an unexpected
    table layout, is a `parse_session_plan` failure and belongs to point 3 below, the same
    as a TR/CBC parse failure.)
-   Bounded at **2 retries per section (assumption)**. On exhausting retries: mark that
+   Bounded at **2 retries per section** (confirmed 2026-12-24). On exhausting retries: mark that
    `generated_documents` row `status = 'failed_after_retries'`, log a `job_events` entry,
    and **let the rest of the pipeline continue**. One bad LO does not fail the whole
    competency run. The job's final status is `done` with a partial-failure summary, not

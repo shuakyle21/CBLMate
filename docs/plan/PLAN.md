@@ -35,8 +35,8 @@ area.
 | Primary user | Individual trainer, single-user MVP | Capstone, not a product launch |
 | Input | **Three required uploads: official TESDA TR PDF, Enhanced CBC `.docx`, trainer's Session Plan (PDF, format to be confirmed at M1)** | All three are trainer-owned. TRs are digitally-typed text PDFs, so no OCR or vision is needed. REVISED 2026-08-22: the Session Plan changed from generated output to required input |
 | MVP document volume | **One competency (~4 to 5 LOs)**, not a full qualification | A full qualification multiplies the CBLM sections in one job several times over. That proves nothing extra about the agent design and raises free-tier rate-limit risk |
-| Session Plan | **Not generated. Required input, parsed without an LLM.** | REVISED 2026-08-22. `parse_session_plan` reads the topic list and `1.1.1` numbering as written, and `draft_cblm` uses them unchanged. See `CBC_DOMAIN_RULES.md` §9 |
-| CBLM scope | Per LO: Information Sheet, Task/Job/Operation Sheet, Self-Check, Answer Key | Standard CBLM section set |
+| Session Plan | **Not generated. Required input, parsed without an LLM.** | REVISED 2026-08-22. `parse_session_plan` reads the topic list and numbering, and `draft_cblm` keeps them, printed as `1.1-1`. See `CBC_DOMAIN_RULES.md` §9 |
+| CBLM scope | Per LO: Information Sheet, Task/Job/Operation Sheet (each with its Performance Criteria Checklist), Self-Check, Answer Key | Standard CBLM section set |
 | CBC Module | **Not generated. Required input.** | REVERSED AGAIN 2026-08-18 (final). The Enhanced CBC is uploaded alongside the TR, not derived. This deletes the pipeline's hardest node and its compounding-error chain. Deterministic string rules and the Style Specification Matrix still apply to generated output. See `CBC_DOMAIN_RULES.md` |
 | Output | Generate → export to `.docx` via **docxtpl** against real TESDA template files | No in-app rich editor to build; trainer does final edits in Word |
 | Pipeline order | **TR + Enhanced CBC + Session Plan → parse → align → ⏸ trainer reviews the alignment and picks UC + LO(s) → CBLM** | REVISED 2026-08-22. One job with one interrupt, right after `align_sources`. CBLM is the only generated output |
@@ -117,7 +117,7 @@ resumes from a checkpoint. Call both out in the capstone writeup.
 
 ```python
 class TopicRow(BaseModel):            # parsed from the Session Plan, never generated
-    number: str                       # "1.1.1", binds InfoSheet/SelfCheck/AnswerKey
+    number: str                       # printed "1.1-1", binds InfoSheet/SelfCheck/AnswerKey
     content: str
     subtopics: list[str] = []         # italicized in output
 
@@ -206,8 +206,8 @@ the first thing to cut if time runs out.
 - Confirm whether the capstone rubric names RAG explicitly. Handled by a two-implementation
   retriever either way, but confirm **before M7**. Seeding a corpus late is cheap;
   discovering the requirement on submission day is not.
-- Numbering convention: the reference Session Plan is internally inconsistent
-  (`Self-Check 1.1-1` vs `1.1.1`). Pick one and normalize deterministically.
+- Numbering convention: **resolved 2026-12-24**. The CBLM prints `1.1-1`; `1.1.1` in a
+  source means the same sheet (`CBC_DOMAIN_RULES.md` §9).
 - Rate-limit pacing is a **graph topology** decision (sequence drafters or semaphore), not
   a tuning knob. Decide it when building the graph, not after.
 

@@ -47,7 +47,8 @@ criterion and a TR performance criterion or critical aspect.
 - MVP: single user, no authentication, one competency (about 4 to 5 LOs) per run, typed
   PDFs only (no OCR), no in-app rich-text editor.
 - The active UI plan is a minimal Nuxt UI chat frontend (not built yet), with
-  `chat-ui-mockup/` as its visual reference. `frontend/` is frozen.
+  `chat-ui-mockup/` as its visual reference. The old Next.js `frontend/` was removed
+  2026-12-24.
 - This is a capstone project: the graded artifact is the agent workflow, not the UI.
   `docs/plan/PLAN.md` governs scope.
 

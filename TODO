@@ -46,7 +46,6 @@ Optional parallel work
 - `/Users/gabz_1/tesda-cbc-agent/docs/PLAN.md` — locked scope, M0 gate, parser contract, and state model to reuse.
 - `/Users/gabz_1/tesda-cbc-agent/docs/CBC_DOMAIN_RULES.md` — traceability and terminology constraints for parser/alignment outputs.
 - `/Users/gabz_1/tesda-cbc-agent/docs/SYSTEM_DESIGN.md` — API and persistence details, checked against the revised plan before implementation.
-- `/Users/gabz_1/tesda-cbc-agent/frontend/AGENTS.md` — read only when a later frontend slice begins; frontend changes are excluded here.
 
 **Verification**
 

@@ -254,13 +254,13 @@ generated_documents (
   sheet_number  text not null,           -- as printed, e.g. '1.1-1'. With lo_id and doc_type it
                                           -- names one sheet. Not migrated yet (0003)
   section_type  text,                    -- unused, duplicates doc_type; leave null
-  content       jsonb not null,          -- STRUCTURED content, not just the rendered file.
+  content       jsonb,                   -- null only on a failed sheet (0003). STRUCTURED content, not just the rendered file.
                                           -- A task, operation or job sheet holds its checklist
                                           -- here, so both are drafted and retried together.
                                           -- Required so post-MVP chat / "Improve with AI"
                                           -- can read and patch a section without
                                           -- re-parsing the .docx. See §9.
-  storage_path  text not null,           -- rendered .docx
+  storage_path  text,                    -- rendered .docx; null only on a failed sheet (0003)
   status        text not null,           -- 'ok' | 'failed_after_retries'
   created_at    timestamptz default now()
 )
@@ -310,7 +310,8 @@ GET    /projects/{id}/structure                     → { job_id, ucs: [{ id, ti
 
 POST   /jobs/{job_id}/resume                        → { job_id }
        { uc_id, lo_ids: [...] }
-       Valid only while status = awaiting_review. Resumes the **same** graph from its
+       Valid only for the project's newest job while its status = awaiting_review (an older
+       job may still have been parsing when the files were replaced). 400 on an unmatched LO. Resumes the **same** graph from its
        checkpoint; `draft_cblm` reads topic numbering for the selected LO(s) straight
        from `parsed_structures`. There is nothing to approve or edit, so no separate
        approve/edit payload shape.
@@ -328,7 +329,7 @@ POST   /chat                                         (proposed, see PLAN.md §1)
 GET    /jobs/{job_id}/events                         (optional, if events list grows large)
        → [job_event...]
 
-GET    /projects/{id}/documents
+GET    /projects/{id}/documents                      (newest job only, so runs never mix)
        → [{ doc_id, doc_type, lo_id, sheet_number, status, download_url }]
 
 GET    /documents/{doc_id}/download

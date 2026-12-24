@@ -48,7 +48,7 @@ Open:
 - [ ] **T1b. Schema truth.** Compare the live DB with the models: `source_uploads.role`
       accepts `session_plan`; `generated_documents.lo_id` NOT NULL; no `session_plan` /
       `cbc_module` left in `doc_type` or `corpus_chunks.section_type`.
-- [ ] **T1b.** New migration `0003`: `tr_cache` (file SHA-256 → structure JSON), `generated_documents.sheet_number`, `jobs.selected_uc_id` and `selected_lo_ids`, the three `jobs.*_upload_id` columns, `parsed_structures.job_id`, plus any drift
+- [ ] **T1b.** New migration `0003`: `tr_cache` (file SHA-256 → structure JSON), `generated_documents.sheet_number`, `jobs.selected_uc_id` and `selected_lo_ids`, the three `jobs.*_upload_id` columns, `parsed_structures.job_id`, nullable `generated_documents.content` and `storage_path`, plus any drift
       fixes. Do not edit `0001`/`0002`. Run on the throwaway Supabase project before the real one.
 - [ ] **T1b.** `TrCache` model exported from `models/__init__.py`; pytest still collects.
 

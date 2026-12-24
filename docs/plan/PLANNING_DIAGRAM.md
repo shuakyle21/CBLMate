@@ -2,13 +2,13 @@
 
 Companion to `PLAN.md` / `SYSTEM_DESIGN.md`. Visualizes the milestone sequence
 (M0 to M6) and the minimum-submittable-artifact cutoff.
-
+> View/edit in todiagram: https://todiagram.com/editor?doc=651c0b68712ea3ce0671d372
 ```mermaid
 flowchart TD
     M0["M0: Structured-output smoke test\nPydantic schema × ~10 runs vs free model\n≥9/10 clean? proceed : add fallback"]
     M1["M1: Parser working\nTR PDF → pdfplumber extract_tables\n→ validated CompetencyData JSON"]
-    M2["M2: Retriever working\nsection type + LO → exemplar chunks (pgvector)"]
-    M3["M3: Drafters + CBC formatter\nfull graph run → PipelineState\n(no validation/retry yet)"]
+    M2["M2: Grounding working\ntraceability asserted: CBC criterion → TR criterion\nFewShotRetriever (RetrieverProtocol default, no pgvector)"]
+    M3["M3: CBLM drafters\nfull graph run → PipelineState\n(no validation/retry yet)"]
     M4["M4: Validator + retry edge\nbroken draft → caught → retried\n(capstone centerpiece demo)"]
     M5["M5: Export working\n.docx via docxtpl, real TESDA templates"]
     M6["M6: Minimal UI + Inngest wiring\nupload → job → progress → download"]
@@ -34,6 +34,7 @@ flowchart TD
 
 How `cbc-pipeline-planner` gates work against the locked plan.
 
+> View/edit in todiagram: https://todiagram.com/editor?doc=5ff61b200b89f0c1945be1b7
 ```mermaid
 flowchart TD
     REQ["Incoming request\n(build/design/scope question)"]

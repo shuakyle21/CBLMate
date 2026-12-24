@@ -41,7 +41,9 @@ Competency-Based Learning Material.
 - Present the parsed structure so the trainer can **review the TR↔CBC↔Session-Plan
   alignment and select a Unit of Competency and its Learning Outcomes** before generation
   begins.
-- Generate **CBLM section-sets only** (4 sections per topic). This is the system's only
+- Generate **CBLM sheets only**: for each topic, the sheets the Session Plan lists
+  (Information, Task, Operation or Job Sheet, Self-Check, Answer Key). Every Task, Operation
+  and Job Sheet includes its Performance Criteria Checklist (`CBC_DOMAIN_RULES.md`). This is the system's only
   generated output. Neither the CBC Module nor the Session Plan is generated; both are
   required, parsed inputs.
 - **Pause once, right after `align_sources`** (a genuine LangGraph interrupt, not a plain
@@ -151,8 +153,8 @@ few-shot lookup, with a Pinecone adapter kept as a fallback. Planned, not built 
 5. Client polls `GET /jobs/{job_id}`; on `done`, fetches `GET /projects/{id}/documents`
    for signed download URLs.
 
-No client-facing route calls the LLM. All AI work happens inside Inngest functions running
-the LangGraph graph. They share the FastAPI process, so blocking work must stay off the
+The proposed `POST /chat` is the only client-facing route that calls the LLM. All CBLM work
+happens inside Inngest functions running the LangGraph graph. They share the FastAPI process, so blocking work must stay off the
 event loop to keep status polling responsive (`ARCHITECTURE.md` §1). **(assumption)** One
 process for MVP; see §6 for scaling this.
 
@@ -182,6 +184,7 @@ source_uploads (                        -- was tr_uploads; three required source
 parsed_structures (                      -- cache + the source of the UC/LO dropdown
   id            uuid primary key,
   project_id    uuid references projects(id),
+  job_id        uuid references jobs(id), -- the parse this came from. Not migrated yet (0003)
   structure     jsonb not null,          -- Pydantic-validated: UCs -> LOs -> criteria
                                            -- -> topics (number, content, subtopics),
                                            -- with TR Element <-> CBC LO <-> Session Plan
@@ -215,7 +218,10 @@ jobs (                                   -- one job kind now. No more parse/gene
   project_id    uuid references projects(id),
   status        text not null,           -- parsing|aligning|awaiting_review
                                           -- |drafting_cblm|validating|exporting
-                                          -- |done|failed
+                                          -- |done|failed|cancelled
+  tr_upload_id  uuid references source_uploads(id),           -- the three files this job
+  cbc_upload_id uuid references source_uploads(id),           -- read. Not migrated yet
+  session_plan_upload_id uuid references source_uploads(id),  -- (0003)
   checkpoint    jsonb,                   -- LangGraph checkpointer state; required to
                                           -- resume after the align_sources interrupt
   selected_uc_id  text,                  -- saved by /resume. Not migrated yet (0003)
@@ -242,13 +248,15 @@ generated_documents (
   id            uuid primary key,
   project_id    uuid references projects(id),
   job_id        uuid references jobs(id),
-  doc_type      text not null,           -- 'info_sheet' | 'task_sheet' | 'self_check'
-                                          -- | 'answer_key'
+  doc_type      text not null,           -- 'info_sheet' | 'task_sheet' | 'operation_sheet'
+                                          -- | 'job_sheet' | 'self_check' | 'answer_key'
   lo_id         text not null,
   sheet_number  text not null,           -- as printed, e.g. '1.1-1'. With lo_id and doc_type it
                                           -- names one sheet. Not migrated yet (0003)
   section_type  text,                    -- unused, duplicates doc_type; leave null
   content       jsonb not null,          -- STRUCTURED content, not just the rendered file.
+                                          -- A task, operation or job sheet holds its checklist
+                                          -- here, so both are drafted and retried together.
                                           -- Required so post-MVP chat / "Improve with AI"
                                           -- can read and patch a section without
                                           -- re-parsing the .docx. See §9.
@@ -289,12 +297,15 @@ POST   /projects/{id}/sources                       (multipart; call three times
 POST   /projects/{id}/parse                         → { job_id }
        The only job-start endpoint. Parses all three sources and pauses at the
        align_sources interrupt (status = awaiting_review). See §2.
+       Uses the newest upload for each role, records the three on the job, and cancels the
+       project's older awaiting_review jobs, so a resume never drafts from replaced files.
 
-GET    /projects/{id}/structure                     → { ucs: [{ id, title,
+GET    /projects/{id}/structure                     → { job_id, ucs: [{ id, title,
          los: [{ id, title, tr_element_id,
                  topics: [{ number, content, subtopics }] }] }], unmatched: [...],
-         warnings: [...] }          (missing or unlisted topics, reused sheet numbers)
-       Drives the UC / Learning Outcome dropdown and the alignment-review view; `topics`
+         warnings: [...] }          (a topic or LO that is missing or has no
+                                    listed activities; a sheet number used twice)
+       Returns the newest job's parse. Drives the UC / Learning Outcome dropdown and the alignment-review view; `topics`
        is what was parsed from the Session Plan for that LO.
 
 POST   /jobs/{job_id}/resume                        → { job_id }
@@ -384,7 +395,8 @@ behavior for a real tool.
 ### Load estimate (MVP)
 One competency run ≈ 1 Parser call (TR structuring) + (5 LOs × ~3 topics × 4 sheet drafts)
 ≈ **~60 LLM calls per run**, single user, essentially zero concurrency. Three topics per LO is
-an **assumption** from the sample Session Plan; the real count comes from the parsed plan.
+an **assumption** from the sample Session Plan, as is four sheets per topic (one Information
+Sheet each); the real counts come from the parsed plan.
 Retries add up to two calls per failed sheet, so the worst case is about three times that. The
 few-shot retrieval lookup is not an LLM call. The real constraint isn't throughput, it's
 free-tier **rate limits** (e.g. Groq's free tier is commonly ~30 req/min depending on model),
@@ -484,6 +496,6 @@ corpus rules does not arise.
 ### What must stay true if it is built
 
 Every regenerated section re-enters the **same validator**: numbering integrity,
-traceability, Style Spec §8. An "Improve with AI" path that bypasses validation would let
+traceability, `CBC_DOMAIN_RULES.md` §8. An "Improve with AI" path that bypasses validation would let
 a human-in-the-loop feature quietly break the compliance guarantees the pipeline exists to
 enforce. And the AI-assistance disclosure (§8 of `CBC_DOMAIN_RULES.md`) still applies.

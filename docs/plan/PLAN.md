@@ -90,7 +90,7 @@ Upload TR (.pdf)  +  Enhanced CBC (.docx)  +  Session Plan      ← all required
         ╚═════════════════════════════════════╝
                            ▼   same job, resumed from the checkpoint
                 ┌──────────────────────┐
-                │ draft_cblm (agent)   │  4 sections per topic; topics and
+                │ draft_cblm (agent)   │  listed sheets per topic; topics and
                 │                      │  numbering come from the Session Plan
                 └──────────┬───────────┘
                            ▼

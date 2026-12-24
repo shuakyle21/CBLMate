@@ -392,6 +392,14 @@ details[open]::details-content { block-size: auto; }
 @media (max-width: 1180px) { @starting-style { .side { opacity: 0; transform: translateX(-16px); } } }
 @media (max-width: 900px) { @starting-style { .panel { opacity: 0; transform: translateX(16px); } } }
 .align { min-width: 520px; } .scrollx { overflow-x: auto; }
+/* Narrow chat: stack each row so the Session Plan column, which carries the unmatched warning, is never scrolled out of view. */
+@container (max-width: 560px) {
+  .align { min-width: 0; } .align thead { display: none; }
+  .align tr { display: grid; grid-template-columns: 40px minmax(0, 1fr); row-gap: 6px; padding: 10px 16px 12px 0; border-bottom: 1px solid var(--border); }
+  .align tbody tr:last-child { border-bottom: 0; }
+  .card.review .align td { padding: 0; border: 0; } .card.review .align td:first-child { grid-row: span 3; padding-left: 16px; }
+  .align td[data-label]::before { content: attr(data-label); display: block; color: var(--text-2); font-size: 12px; line-height: 16px; }
+}
 .kb :is(.side, .panel, #menu, #models, #trace, dialog, .chev, .stage > summary .i), .kb dialog::backdrop, .kb details::details-content { transition-duration: 0s; }
 /* reduced motion keeps the fades and drops the movement */
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition-property: opacity, background-color, display, overlay !important; } details::details-content { transition: none; } .btn:active, .ib:active, .send:active, .pill:active, .mini:active, .acct:active { transform: none !important; } }
@@ -640,9 +648,9 @@ function alignCard() {
     <select id="uc"><option>AGR612301: Raise organic chicken</option><option disabled>AGR611306: Produce organic vegetables (not in this Session Plan)</option><option disabled>AGR611301: Produce organic fertilizer (not in this Session Plan)</option></select></div>
     <div class="scrollx"><table class="align"><thead><tr><th><span class="sr">Select</span></th><th>CBC learning outcome</th><th>TR element</th><th>Session Plan topics</th></tr></thead><tbody>
     ${LOS.map(l => { const on = S.los.includes(l.id); return `<tr class="${on ? 'sel' : ''}"><td><input type="checkbox" data-act="lo" data-v="${l.id}" ${on ? 'checked' : ''} aria-label="Generate ${l.id}: ${l.title}"></td>
-      <td><span class="lochip">${l.id}</span> ${l.title}<div class="sub">${Object.keys(l.acs).length} assessment criteria</div></td><td>${l.el}</td>
-      <td><details><summary>${l.topics.length} topics</summary><ul>${l.topics.map(t => `<li>${t}</li>`).join('')}</ul></details></td></tr>`; }).join('')}
-    <tr><td><input type="checkbox" disabled aria-label="LO 5 cannot be generated"></td><td class="sub">No match</td><td class="sub">No match</td><td>LO 5: Market organic chicken<div style="margin-top:4px">${badge('amber', 'tri', 'unmatched')}</div></td></tr>
+      <td><span class="lochip">${l.id}</span> ${l.title}<div class="sub">${Object.keys(l.acs).length} assessment criteria</div></td><td data-label="TR element">${l.el}</td>
+      <td data-label="Session Plan topics"><details><summary>${l.topics.length} topics</summary><ul>${l.topics.map(t => `<li>${t}</li>`).join('')}</ul></details></td></tr>`; }).join('')}
+    <tr><td><input type="checkbox" disabled aria-label="LO 5 cannot be generated"></td><td class="sub">No CBC match</td><td class="sub" data-label="TR element">No match</td><td data-label="Session Plan topics">LO 5: Market organic chicken<div style="margin-top:4px">${badge('amber', 'tri', 'unmatched')}</div></td></tr>
     </tbody></table></div>
     <div class="foot"><span class="sub grow">${n ? `4 sections for each outcome, about ${n} LLM calls.` : 'Pick at least one learning outcome.'}</span>
     <button class="btn pri" data-act="resume" ${n ? '' : 'disabled'}>Generate ${n} CBLM documents</button></div></div>`;

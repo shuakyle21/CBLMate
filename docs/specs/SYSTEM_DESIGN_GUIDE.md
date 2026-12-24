@@ -6,7 +6,7 @@ and separates what you need **now** from what can **wait**. Where this guide dis
 with another doc, §9 lists it as an open issue to decide — it does not silently override
 `PLAN.md`'s locked decisions.
 
-**Status (2026-12-23):** only the FastAPI skeleton, `/health`, and the live Supabase schema
+**Status (2026-12-24):** only the FastAPI skeleton, `/health`, and the live Supabase schema
 exist. Everything below the API layer is design, not code.
 
 ---
@@ -40,7 +40,7 @@ Outcomes to generate, then drafts, checks and exports.
 
 | Quality | Target | Why this target |
 |---|---|---|
-| Cost | $0 — free-tier LLM | Capstone budget |
+| Cost | Low LLM spend: the LLM is a paid API, so every call costs money. Supabase is the only free tier | Capstone budget |
 | Correctness | No silent wrong output; a bad section is marked, not hidden | Compliance documents — a missing LO is worse than a slow run |
 | Latency | Minutes per run is fine | One user, background job, not a chat |
 | Visibility | Every node step is visible mid-run | It is the evidence that the agent workflow is real |
@@ -49,59 +49,62 @@ Outcomes to generate, then drafts, checks and exports.
 ### What limits the design (constraints)
 
 - **Solo builder, learning as you go** → prefer the simplest tool that does the job.
-- **Free-tier LLM rate limits** → this is the single biggest technical constraint. It
+- **LLM provider rate limits** → this is the single biggest technical constraint. It
   shapes the graph (§6), not just a config value.
 - **Graded on the agent workflow** → the LangGraph graph must keep explicit state, the
   interrupt, and the validate→retry loop. Don't flatten it into one long function.
-- **Stack is locked** (`PLAN.md` §1): FastAPI, LangGraph, RQ + Redis, Supabase Postgres +
-  Storage, Gradio, Groq/OpenRouter.
+- **Stack is locked** (`PLAN.md` §1): FastAPI, LangGraph, Inngest, Supabase Postgres +
+  Storage, a Nuxt UI chat app, and an OpenAI-compatible LLM API set by `LLM_BASE_URL`,
+  `LLM_API_KEY` and `LLM_MODEL`. TR parsing uses `pdfplumber`.
 
 ## 3. The components
 
-Think of the system as **two processes doing work** and **three places that hold things**.
+Think of the system as **two processes doing work** and **two places that hold things**,
+plus Inngest, which only decides *when* the graph runs.
 
 ```
-  ┌───────────┐  HTTP (JSON + file uploads)  ┌───────────┐
-  │  Gradio   │ ───────────────────────────▶ │  FastAPI  │
-  │  (UI)     │ ◀─────────────────────────── │  (API)    │
-  └───────────┘   polls status every few s   └─────┬─────┘
-                                                   │ ① write rows / files
-                                                   │ ② enqueue "run job X"
-                     ┌─────────────────────────────┼──────────────────────┐
-                     ▼                             ▼                      ▼
-              ┌─────────────┐              ┌──────────────┐       ┌──────────────┐
-              │  Postgres   │              │    Redis     │       │   Storage    │
-              │ (Supabase)  │              │ queue + cache│       │ (Supabase)   │
-              │ app state + │              └──────┬───────┘       │ PDFs, .docx  │
-              │ checkpoints │                     │ ③ worker      └──────▲───────┘
-              └──────▲──────┘                     │   picks up job       │
-                     │ ④ status, events,          ▼                      │
-                     │   checkpoints     ┌──────────────────┐            │
-                     └───────────────────│    RQ worker     │────────────┘
-                                         │  runs LangGraph  │ ⑤ read sources,
-                                         └────────┬─────────┘   write outputs
-                                                  │ ⑥ LLM calls (paced)
-                                                  ▼
-                                         ┌──────────────────┐
-                                         │ Groq / OpenRouter│
-                                         └──────────────────┘
+  ┌───────────┐  HTTP via Nitro server routes  ┌───────────┐
+  │   Nuxt    │ ─────────────────────────────▶ │  FastAPI  │
+  │  (UI)     │ ◀───────────────────────────── │  (API)    │
+  └───────────┘   polls status every few s     └─────┬─────┘
+                                                     │ ① write rows / files
+                                                     │ ② send event {job_id}
+                       ┌─────────────────────────────┼──────────────────────┐
+                       ▼                             ▼                      ▼
+                ┌─────────────┐              ┌──────────────┐       ┌──────────────┐
+                │  Postgres   │              │   Inngest    │       │   Storage    │
+                │ (Supabase)  │              │ (dev server  │       │ (Supabase)   │
+                │ app state,  │              │  or hosted)  │       │ PDFs, .docx  │
+                │ checkpoints,│              └──────┬───────┘       └──────▲───────┘
+                │  tr_cache   │                     │ ③ calls the function  │
+                └──────▲──────┘                     ▼   served by FastAPI   │
+                       │ ④ status, events,  ┌──────────────────┐            │
+                       │   checkpoints      │  Inngest function│            │
+                       └────────────────────│  runs LangGraph  │────────────┘
+                                            └────────┬─────────┘ ⑤ read sources,
+                                                     │ ⑥ LLM calls (paced) write outputs
+                                                     ▼
+                                            ┌──────────────────┐
+                                            │ OpenAI-compatible│
+                                            │     LLM API      │
+                                            └──────────────────┘
 ```
 
 | Component | Its one job | Why it exists as a separate piece |
 |---|---|---|
-| **Gradio UI** | Upload, show status, show review step, download | Separate process so the UI can't freeze or crash the API. Not mounted into FastAPI (known queue/websocket bugs). |
-| **FastAPI** | Accept requests, validate input, create rows, enqueue work, answer status | Must stay fast. **It never calls the LLM.** A 3-minute LLM job inside an HTTP request would time out and block other requests. |
-| **Redis** | (a) the job queue for RQ, (b) the TR-parse cache | Already needed for RQ, so the cache adds no new infrastructure. |
-| **RQ worker** | Pick up a job and run the LangGraph graph | The slow work lives here so the API stays responsive. |
+| **Nuxt UI** | Upload, show status, show review step, download | Its own process, reaching FastAPI through Nitro server routes, so no CORS middleware is needed. Not mounted into FastAPI. |
+| **FastAPI** | Accept requests, validate input, create rows, send Inngest events, answer status | Must stay fast. **No client-facing route calls the LLM.** A 3-minute LLM job inside an HTTP request would time out and block other requests. |
+| **Inngest** | Receive the event and call the function that runs the graph | Gives background execution without a queue service or a separate worker process. It only *starts* the graph; the retry edge, interrupt and checkpoint stay in LangGraph. Functions use `retries=0`. |
+| **Inngest function** | Run the LangGraph graph for one job | Served by the FastAPI app itself (`/api/inngest`). Blocking work must stay off the event loop so status polling stays responsive. |
 | **LangGraph graph** | The pipeline: nodes, typed state, branching, interrupt | This is the graded artifact. |
-| **Postgres** | Source of truth: projects, uploads, parsed structure, jobs, events, documents, graph checkpoints | Survives restarts. Redis is not the source of truth — if Redis is wiped you lose the queue, not your data. |
+| **Postgres** | Source of truth: projects, uploads, parsed structure, jobs, events, documents, graph checkpoints, and the TR-parse cache (`tr_cache`) | Survives restarts. Events carry only `job_id`; everything else is read from here. |
 | **Storage** | The actual files (inputs and generated `.docx`) | Databases are bad at big binary files; store the path in Postgres, the bytes in Storage. |
-| **LLM provider** | Turn text + instructions into structured output | Behind one small client wrapper so retries, pacing and model choice live in one place. |
+| **LLM provider** | Turn text + instructions into structured output | Any OpenAI-compatible endpoint, behind one small client wrapper so retries, pacing and model choice live in one place. Swapping models means changing env vars, not code. |
 
 **The rule that keeps this clean:** each component talks to the others through *one*
-channel. UI ↔ API is HTTP only. API ↔ worker is the queue plus shared Postgres — they
-never call each other directly. That way you can restart the worker without touching the
-API, and test the graph without running either.
+channel. UI ↔ API is HTTP only. API ↔ graph is an Inngest event plus shared Postgres —
+the API never runs the graph inside a request. That way you can test the graph without
+running either the API or Inngest.
 
 ## 4. How a run flows, step by step
 
@@ -109,22 +112,22 @@ API, and test the graph without running either.
 |---|---|---|---|
 | 1 | UI → API | `POST /projects` | `projects` row |
 | 2 | UI → API | `POST /projects/{id}/sources` ×3 (`role=tr｜cbc｜session_plan`). API checks the file *before* saving (text layer, `.docx`, table column) and returns 400 if bad | file in Storage, `source_uploads` row |
-| 3 | UI → API | `POST /projects/{id}/parse`. API creates the job and enqueues it, returns `job_id` immediately | `jobs` row (`status=parsing`), Redis queue entry |
-| 4 | Worker | Runs `parse_tr`, `parse_cbc`, `parse_session_plan`, then `align_sources` | `parsed_structures`, `job_events`, checkpoints |
-| 5 | Worker | Hits the **interrupt**. Saves the checkpoint, sets `status=awaiting_review`, and the RQ task **ends** | `jobs.status` |
+| 3 | UI → API | `POST /projects/{id}/parse`. API creates the job, sends `cblm/job.requested {job_id}` to Inngest, returns `job_id` immediately | `jobs` row (`status=parsing`) |
+| 4 | Inngest fn | Runs `parse_tr`, `parse_cbc`, `parse_session_plan`, then `align_sources` | `parsed_structures`, `job_events`, checkpoints |
+| 5 | Inngest fn | Hits the **interrupt**. Saves the checkpoint, sets `status=awaiting_review`, and the Inngest run **ends** | `jobs.status` |
 | 6 | UI → API | `GET /projects/{id}/structure` — trainer sees the join and the unmatched items, picks UC + LOs | nothing |
-| 7 | UI → API | `POST /jobs/{id}/resume {uc_id, lo_ids}`. API checks status is still `awaiting_review`, flips it to `drafting_cblm` in the same transaction, enqueues a resume task | `jobs.status`, Redis queue entry |
-| 8 | Worker | Loads the checkpoint, continues: draft → house rules → validate (→ retry) → export | `job_events`, `generated_documents`, files in Storage |
+| 7 | UI → API | `POST /jobs/{id}/resume {uc_id, lo_ids}`. API checks status is still `awaiting_review`, flips it to `drafting_cblm` in the same transaction, sends `cblm/job.resumed {job_id}` | `jobs.status` |
+| 8 | Inngest fn | Loads the checkpoint, continues: draft → house rules → validate (→ retry) → export | `job_events`, `generated_documents`, files in Storage |
 | 9 | UI → API | Polls `GET /jobs/{id}` the whole time; on `done`, gets `GET /jobs/{id}/report` and download links | nothing |
 
 **Two words that are easy to mix up:** the **job** is the Postgres row — one per run,
-lives from step 3 to step 9. An **RQ task** is one piece of work on the queue. One job
-uses **two** RQ tasks: one up to the interrupt, one after resume. That is how "one job,
-one graph run" and "resume enqueues a new task" in `SYSTEM_DESIGN.md` §2 and §5 are both
-true.
+lives from step 3 to step 9. An **Inngest run** is one call of the function. One job
+uses **two** Inngest runs: one up to the interrupt, one after resume. That is how "one
+job, one graph run" and "resume sends a new event" in `SYSTEM_DESIGN.md` §2 and §5 are
+both true.
 
 **Why polling, not websockets:** a status check every 2–3 seconds from one user costs
-nothing, and `gr.Timer` makes it one line. Websockets add connection handling for no gain
+nothing, and a timer in the Nuxt page is a few lines. Websockets add connection handling for no gain
 at this scale.
 
 ## 5. The pipeline (LangGraph)
@@ -205,7 +208,7 @@ competency is about 5 LOs; if each LO has about 3 topics:
 ```
 
 `SYSTEM_DESIGN.md` §6 says ~30, which counts 4 drafts per LO. The real number is likely
-2–3× that (§9, issue 1). Free tiers usually limit both **requests per minute** and
+2–3× that (§9, issue 1). LLM providers usually limit both **requests per minute** and
 **tokens per minute**, and long grounded prompts usually hit the token limit first.
 
 **Decision: draft sequentially, through one paced LLM client.**
@@ -215,7 +218,7 @@ competency is about 5 LOs; if each LO has about 3 topics:
 
 **Why sequential and not parallel:** parallel drafting finishes faster only until it hits
 the rate limit, then everything gets `429`s at once and retries pile up. Sequential is
-slower on paper but predictable, and on a free tier it is often not slower in practice.
+slower on paper but predictable, and under a rate limit it is often not slower in practice.
 If you later pay for a model, switching to parallel (LangGraph's `Send`) is a topology
 change in one place.
 
@@ -229,7 +232,7 @@ average tokens per draft prompt, and how often a draft fails validation.
 | Bad input | Scanned TR, wrong file type | FastAPI, at upload | 400 error, no job starts. Cheapest place to catch it. |
 | Transient | `429`, timeout, `5xx` from the LLM | LLM client wrapper | Backoff and retry, 3–5 times. Invisible when it works. |
 | Bad draft | Missing section, broken numbering, untraceable claim | `validate` → retry edge | Up to 2 retries, then mark `failed_after_retries` and continue. |
-| Crash | Parser gets nothing usable, bug | RQ / job handler | `jobs.status=failed`, error saved. No automatic whole-job retry. |
+| Crash | Parser gets nothing usable, bug | Inngest failure handler | `jobs.status=failed`, error saved. No automatic whole-job retry. |
 | Waiting | Trainer hasn't reviewed yet | nobody — it's normal | `awaiting_review` can last forever; exclude it from any timeout sweep. |
 
 **Why no automatic whole-job retry:** re-running from the start re-spends every LLM call
@@ -247,7 +250,7 @@ change it; if the check fails, return `409 Conflict`.
 | Piece | Why it can't wait |
 |---|---|
 | M0 smoke test, incl. rate-limit numbers | Decides model choice and §6 pacing before code depends on them |
-| Schema follow-up migration (`BUILD_CHECKLIST.md` §1a) | Live schema still has `jobs.kind`, `session_plans` |
+| `tr_cache` migration (`0003`, `BUILD_CHECKLIST.md` §1) | The TR-parse cache table does not exist yet |
 | Three parsers + `align_sources` | Everything downstream reads their output |
 | Traceability checks | The validator is built on them |
 | Graph with interrupt, checkpointer, sequential draft loop, validate/retry | The graded artifact |
@@ -256,25 +259,26 @@ change it; if the check fails, return `409 Conflict`.
 | Templatized `.docx` + `docxtpl` export | The output the trainer actually uses |
 | `POST /parse`, `GET /structure`, `POST /resume`, `GET /jobs/{id}`, downloads | Lets you drive the whole thing from `/docs` |
 
-**Build-order tip:** get the graph running **in a plain Python script first** (no RQ, no
-API), with the Postgres checkpointer and a fake "trainer picks LO 1" resume. Once that
-works end to end, wrapping it in an RQ task and two endpoints is small. Debugging the
-graph *through* a queue is much harder than debugging it directly.
+**Build-order tip:** get the graph running **in a plain Python script first** (no
+Inngest, no API), with the Postgres checkpointer and a fake "trainer picks LO 1" resume.
+Once that works end to end, wrapping it in an Inngest function and two endpoints is
+small. Debugging the graph *through* a background runner is much harder than debugging
+it directly.
 
 ### Needed for the rubric, but small
 
 | Piece | Why small |
 |---|---|
-| Redis cache on TR structuring, keyed by file hash | Reuses the RQ Redis; one lookup before `parse_tr`'s LLM call |
+| Postgres cache on TR structuring (`tr_cache`), keyed by file hash | Reuses Supabase Postgres; one lookup before `parse_tr`'s LLM call |
 | `GET /jobs/{id}/report` | A read of `job_events` + validation results — no new logic |
-| Minimal Gradio UI (M7) | First thing to cut if time runs out |
+| Minimal Nuxt chat UI (M7) | First thing to cut if time runs out |
 
 ### Can wait (do not build before M6)
 
 | Piece | When it becomes worth it |
 |---|---|
 | Parallel drafting (`Send`) | Only with a paid model or higher limits |
-| Multiple workers / separate queues | Only with more than one user |
+| Higher Inngest concurrency | Only with more than one user |
 | Auth + `user_id` scoping | Only if this becomes a multi-trainer product |
 | Resume-after-crash from last checkpoint | If manual re-runs after crashes become painful |
 | Pinecone / `RetrieverProtocol` vector backend | Only if the rubric names RAG |
@@ -314,14 +318,14 @@ Each one needs a decision from you; none has been changed in the other docs yet.
    (that endpoint no longer exists); §5 point 1 mentions embeddings (cut); §3's
    `generated_documents.section_type` comment refers to `doc_type = 'cblm_section'`,
    which is no longer a value; §6 lists "single Supabase project" twice.
-6. **Two `PLAN.md` files.** `docs/plan/PLAN.md` and `docs/plans/PLAN.md` both exist and
-   differ. `CLAUDE.md` points to `docs/plans/`. The old folder is a drift risk.
+6. ~~**Two `PLAN.md` files.**~~ Resolved: only `docs/plan/PLAN.md` remains;
+   `docs/plans/` now holds only the project-management docs.
 
 ## 10. Questions to think through before you build
 
 These don't have one right answer — work them out, then check against this guide.
 
-1. **Interrupt:** the RQ task ends at the interrupt. If the worker process is restarted
+1. **Interrupt:** the Inngest run ends at the interrupt. If the FastAPI process is restarted
    while a job is `awaiting_review`, what still exists, and what does resume need to find
    it?
 2. **Retry edge:** when `validate` fails a section, what exactly should go back into the

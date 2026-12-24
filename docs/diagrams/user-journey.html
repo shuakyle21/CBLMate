@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CBLMate user journey</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --paper:#f5f5f5; --ink:#2d3142; --muted:#4f5d75; --soft:#7a8399; --rule:rgba(45,49,66,.12); --accent:#eb6c36; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font-family:'Geist',sans-serif; }
+  main { max-width:1168px; margin:0 auto; padding:40px 24px 32px; }
+  .eyebrow { font-family:'Geist Mono',monospace; font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin:0 0 8px; }
+  h1 { font-family:'Instrument Serif',serif; font-weight:400; font-size:1.75rem; margin:0 0 8px; }
+  .sub { color:var(--muted); font-size:14px; line-height:20px; margin:0 0 24px; max-width:760px; }
+  svg { display:block; width:100%; height:auto; }
+  .cards { display:grid; grid-template-columns:1.2fr 1fr .8fr; gap:16px; margin-top:24px; }
+  .card { background:#fff; border:1px solid var(--rule); border-radius:6px; padding:20px; }
+  .card h3 { font-size:15px; margin:0; } .card-header { display:flex; align-items:center; gap:8px; margin-bottom:12px; }
+  .dot { width:7px; height:7px; border-radius:50%; background:var(--muted); } .dot.coral { background:var(--accent); }
+  .card ul { margin:0; padding-left:18px; font-size:13px; line-height:19px; } .card li + li { margin-top:8px; }
+  .card b { font-weight:600; } code { font-family:'Geist Mono',monospace; font-size:12px; }
+  footer { margin-top:24px; padding-top:12px; border-top:1px solid var(--rule); font-family:'Geist Mono',monospace; font-size:11px; color:var(--soft); }
+</style>
+</head>
+<body>
+<main>
+<p class="eyebrow">CBLMate · user journey · walkthrough</p>
+<h1>From three uploads to a CBLM .docx</h1>
+<p class="sub">What the trainer does (top lane) and what the system does (bottom lane), as the chat mockup shows it. Every step is <b>planned</b>: today the backend has only <code>/health</code>, a stub <code>GET /projects</code> and the data model. Tags name the build task in <code>BUILD_CHECKLIST.md</code>.</p>
+
+<svg viewBox="0 0 1120 556" role="img" aria-labelledby="uj-title uj-desc">
+  <title id="uj-title">CBLMate user journey</title>
+  <desc id="uj-desc">The trainer uploads a TR, CBC and Session Plan; the system parses all three and aligns them, then pauses so the trainer can review the match and pick learning outcomes; the system drafts, validates and exports the CBLM, and the trainer downloads it with a traceability report. A parse error stops the run; a section that fails validation twice is reported as a gap while the rest still ships.</desc>
+  <defs>
+    <marker id="uj-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+    <marker id="uj-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#eb6c36"/></marker>
+    <marker id="uj-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+  </defs>
+  <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+  <!-- stage headers -->
+  <g font-family="'Geist Mono', monospace" font-size="8" letter-spacing="0.14em" fill="#4f5d75" text-anchor="middle">
+    <text x="120" y="32">1 · UPLOAD</text><text x="340" y="32">2 · PARSE</text><text x="560" y="32">3 · CHECK AND PAUSE</text><text x="780" y="32">4 · GENERATE</text><text x="1000" y="32">5 · DELIVER</text>
+  </g>
+  <line x1="24" y1="44" x2="1096" y2="44" stroke="rgba(45,49,66,0.10)" stroke-width="1"/>
+  <g font-family="'Geist Mono', monospace" font-size="8" letter-spacing="0.14em" fill="#7a8399">
+    <text x="24" y="76">TRAINER</text><text x="24" y="232">SYSTEM</text>
+  </g>
+  <line x1="24" y1="212" x2="1096" y2="212" stroke="rgba(45,49,66,0.08)" stroke-width="1" stroke-dasharray="2,4"/>
+
+  <!-- connectors (drawn before boxes) -->
+  <g fill="none" stroke-width="1.2">
+    <path d="M216 128 H332 Q340 128 340 136 V246" stroke="#2e5aa8" marker-end="url(#uj-arrow-link)"/>
+    <path d="M436 288 H462" stroke="#4f5d75" marker-end="url(#uj-arrow)"/>
+    <path d="M560 248 V178" stroke="#4f5d75" marker-end="url(#uj-arrow)"/>
+    <path d="M656 128 H772 Q780 128 780 136 V246" stroke="#eb6c36" stroke-width="1.6" marker-end="url(#uj-arrow-accent)"/>
+    <path d="M876 288 H902" stroke="#4f5d75" marker-end="url(#uj-arrow)"/>
+    <path d="M1000 248 V178" stroke="#4f5d75" marker-end="url(#uj-arrow)"/>
+    <path d="M340 328 V398" stroke="#4f5d75" stroke-dasharray="5,4" marker-end="url(#uj-arrow)"/>
+    <path d="M780 328 V398" stroke="#4f5d75" stroke-dasharray="5,4" marker-end="url(#uj-arrow)"/>
+    <path d="M560 328 V392" stroke="rgba(45,49,66,0.30)" stroke-dasharray="2,3"/>
+  </g>
+  <!-- arrow labels -->
+  <g font-family="'Geist Mono', monospace" font-size="8" letter-spacing="0.06em" fill="#7a8399">
+    <rect x="240" y="108" width="68" height="12" rx="2" fill="#f5f5f5"/><text x="274" y="117" text-anchor="middle" fill="#2e5aa8">POST /PARSE</text>
+    <rect x="680" y="108" width="72" height="12" rx="2" fill="#f5f5f5"/><text x="716" y="117" text-anchor="middle" fill="#eb6c36">POST /RESUME</text>
+    <rect x="568" y="204" width="68" height="12" rx="2" fill="#f5f5f5"/><text x="570" y="213">SHOWS MATCH</text>
+    <rect x="1008" y="204" width="60" height="12" rx="2" fill="#f5f5f5"/><text x="1010" y="213">DOCX READY</text>
+    <rect x="348" y="356" width="52" height="12" rx="2" fill="#f5f5f5"/><text x="350" y="365">ON ERROR</text>
+    <rect x="788" y="356" width="80" height="12" rx="2" fill="#f5f5f5"/><text x="790" y="365">FAILS 2 RETRIES</text>
+  </g>
+
+  <!-- node helper pattern: mask, box, tag, name, sublabels -->
+  <g font-family="'Geist', sans-serif">
+    <!-- T1 upload (trainer) -->
+    <rect x="24" y="96" width="192" height="80" rx="6" fill="#f5f5f5"/>
+    <rect x="24" y="96" width="192" height="80" rx="6" fill="rgba(79,93,117,0.10)" stroke="#7a8399"/>
+    <rect x="32" y="102" width="96" height="12" rx="2" fill="none" stroke="rgba(122,131,153,0.5)" stroke-width="0.8"/>
+    <text x="80" y="111" font-family="'Geist Mono', monospace" font-size="7" letter-spacing="0.08em" fill="#7a8399" text-anchor="middle">PLANNED · T5, T18A</text>
+    <text x="120" y="136" font-size="12" font-weight="600" fill="#2d3142" text-anchor="middle">Add the three sources</text>
+    <text x="120" y="152" font-family="'Geist Mono', monospace" font-size="9" fill="#4f5d75" text-anchor="middle">TR .pdf · CBC .docx · Session Plan</text>
+    <text x="120" y="164" font-family="'Geist Mono', monospace" font-size="9" fill="#4f5d75" text-anchor="middle">wrong type is rejected on upload</text>
+
+    <!-- S2 parse -->
+    <rect x="244" y="248" width="192" height="80" rx="6" fill="#f5f5f5"/>
+    <rect x="244" y="248" width="192" height="80" rx="6" fill="#ffffff" stroke="#2d3142"/>
+    <rect x="252" y="254" width="88" height="12" rx="2" fill="none" stroke="rgba(45,49,66,0.4)" stroke-width="0.8"/>
+    <text x="296" y="263" font-family="'Geist Mono', monospace" font-size="7" letter-spacing="0.08em" fill="#4f5d75" text-anchor="middle">PLANNED · T6–T8</text>
+    <text x="340" y="288" font-size="12" font-weight="600" fill="#2d3142" text-anchor="middle">Parse all three</text>
+    <text x="340" y="304" font-family="'Geist Mono', monospace" font-size="9" fill="#4f5d75" text-anchor="middle">parse_tr (LLM) · parse_cbc</text>
+    <text x="340" y="316" font-family="'Geist Mono', monospace" font-size="9" fill="#4f5d75" text-anchor="middle">· parse_session_plan (no LLM)</text>
+
+    <!-- S3 align -->
+    <rect x="464" y="248" width="192" height="80" rx="6" fill="#f5f5f5"/>
+    <rect x="464" y="248" width="192" height="80" rx="6" fill="#ffffff" stroke="#2d3142"/>
+    <rect x="472" y="254" width="64" height="12" rx="2" fill="none" stroke="rgba(45,49,66,0.4)" stroke-width="0.8"/>
+    <text x="504" y="263" font-family="'Geist Mono', monospace" font-size="7" letter-spacing="0.08em" fill="#4f5d75" text-anchor="middle">PLANNED · T9</text>
+    <text x="560" y="288" font-size="12" font-weight="600" fill="#2d3142" text-anchor="middle">Align sources (no LLM)</text>
+    <text x="560" y="304" font-family="'Geist Mono', monospace" font-size="9" fill="#4f5d75" text-anchor="middle">TR element ↔ CBC LO ↔ SP topics</text>
+    <text x="560" y="316" font-family="'Geist Mono', monospace" font-size="9" fill="#4f5d75" text-anchor="middle">unmatched surfaced, never guessed</text>
+
+    <!-- T3 review (focal) -->
+    <rect x="464" y="96" width="192" height="80" rx="6" fill="#f5f5f5"/>
+    <rect x="464" y="96" width="192" height="80" rx="6" fill="rgba(235,108,54,0.10)" stroke="#eb6c36" stroke-width="1.2"/>
+    <rect x="472" y="102" width="104" height="12" rx="2" fill="none" stroke="rgba(235,108,54,0.5)" stroke-width="0.8"/>
+    <text x="524" y="111" font-family="'Geist Mono', monospace" font-size="7" letter-spacing="0.08em" fill="#eb6c36" text-anchor="middle">PLANNED · T11C, T18C</text>
+    <text x="560" y="136" font-size="12" font-weight="600" fill="#2d3142" text-anchor="middle">Review match, pick LOs</text>
+    <text x="560" y="152" font-family="'Geist Mono', monospace" font-size="9" fill="#4f5d75" text-anchor="middle">pick one UC + LO checkboxes</text>
+    <text x="560" y="164" font-family="'Geist Mono', monospace" font-size="9" fill="#4f5d75" text-anchor="middle">run paused · awaiting_review</text>
+
+    <!-- S4 draft + validate -->
+    <rect x="684" y="248" width="192" height="80" rx="6" fill="#f5f5f5"/>
+    <rect x="684" y="248" width="192" height="80" rx="6" fill="#ffffff" stroke="#2d3142"/>
+    <rect x="692" y="254" width="92" height="12" rx="2" fill="none" stroke="rgba(45,49,66,0.4)" stroke-width="0.8"/>
+    <text x="738" y="263" font-family="'Geist Mono', monospace" font-size="7" letter-spacing="0.08em" fill="#4f5d75" text-anchor="middle">PLANNED · T12–T13B</text>
+    <text x="780" y="288" font-size="12" font-weight="600" fill="#2d3142" text-anchor="middle">Draft, then validate</text>
+    <text x="780" y="304" font-family="'Geist Mono', monospace" font-size="9" fill="#4f5d75" text-anchor="middle">draft_cblm → house rules</text>
+    <text x="780" y="316" font-family="'Geist Mono', monospace" font-size="9" fill="#4f5d75" text-anchor="middle">→ validator, max 2 retries</text>
+
+    <!-- S5 export -->
+    <rect x="904" y="248" width="192" height="80" rx="6" fill="#f5f5f5"/>
+    <rect x="904" y="248" width="192" height="80" rx="6" fill="#ffffff" stroke="#2d3142"/>
+    <rect x="912" y="254" width="88" height="12" rx="2" fill="none" stroke="rgba(45,49,66,0.4)" stroke-width="0.8"/>
+    <text x="956" y="263" font-family="'Geist Mono', monospace" font-size="7" letter-spacing="0.08em" fill="#4f5d75" text-anchor="middle">PLANNED · T14–T15</text>
+    <text x="1000" y="288" font-size="12" font-weight="600" fill="#2d3142" text-anchor="middle">Export .docx</text>
+    <text x="1000" y="304" font-family="'Geist Mono', monospace" font-size="9" fill="#4f5d75" text-anchor="middle">docxtpl · real TESDA template</text>
+    <text x="1000" y="316" font-family="'Geist Mono', monospace" font-size="9" fill="#4f5d75" text-anchor="middle">4 sections per LO</text>
+
+    <!-- T5 download (trainer) -->
+    <rect x="904" y="96" width="192" height="80" rx="6" fill="#f5f5f5"/>
+    <rect x="904" y="96" width="192" height="80" rx="6" fill="rgba(79,93,117,0.10)" stroke="#7a8399"/>
+    <rect x="912" y="102" width="92" height="12" rx="2" fill="none" stroke="rgba(122,131,153,0.5)" stroke-width="0.8"/>
+    <text x="958" y="111" font-family="'Geist Mono', monospace" font-size="7" letter-spacing="0.08em" fill="#7a8399" text-anchor="middle">PLANNED · T16, T18D</text>
+    <text x="1000" y="136" font-size="12" font-weight="600" fill="#2d3142" text-anchor="middle">Download and check</text>
+    <text x="1000" y="152" font-family="'Geist Mono', monospace" font-size="9" fill="#4f5d75" text-anchor="middle">.docx · traceability report</text>
+    <text x="1000" y="164" font-family="'Geist Mono', monospace" font-size="9" fill="#4f5d75" text-anchor="middle">finish the edit in Word</text>
+
+    <!-- branch: parse fails -->
+    <rect x="244" y="400" width="192" height="64" rx="6" fill="#f5f5f5"/>
+    <rect x="244" y="400" width="192" height="64" rx="6" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.30)" stroke-dasharray="4,3"/>
+    <text x="340" y="424" font-size="12" font-weight="600" fill="#2d3142" text-anchor="middle">Run stops (hard stop)</text>
+    <text x="340" y="440" font-family="'Geist Mono', monospace" font-size="9" fill="#4f5d75" text-anchor="middle">nothing generated · error shown</text>
+    <text x="340" y="452" font-family="'Geist Mono', monospace" font-size="9" fill="#4f5d75" text-anchor="middle">replace the file, parse again</text>
+
+    <!-- branch: gaps -->
+    <rect x="684" y="400" width="192" height="64" rx="6" fill="#f5f5f5"/>
+    <rect x="684" y="400" width="192" height="64" rx="6" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.30)" stroke-dasharray="4,3"/>
+    <text x="780" y="424" font-size="12" font-weight="600" fill="#2d3142" text-anchor="middle">Done with gaps</text>
+    <text x="780" y="440" font-family="'Geist Mono', monospace" font-size="9" fill="#4f5d75" text-anchor="middle">failed section named, not built</text>
+    <text x="780" y="452" font-family="'Geist Mono', monospace" font-size="9" fill="#4f5d75" text-anchor="middle">the rest still ships</text>
+  </g>
+
+  <!-- editorial aside under align -->
+  <g font-family="'Instrument Serif', serif" font-style="italic" font-size="15" fill="#4f5d75" text-anchor="middle">
+    <text x="560" y="412">A mismatch warns, it doesn't stop:</text>
+    <text x="560" y="430">the unmatched LO shows in amber</text>
+    <text x="560" y="448">and can't be ticked. Matched LOs</text>
+    <text x="560" y="466">still go ahead.</text>
+  </g>
+
+  <!-- legend -->
+  <line x1="24" y1="496" x2="1096" y2="496" stroke="rgba(45,49,66,0.10)" stroke-width="1"/>
+  <g font-family="'Geist Mono', monospace" font-size="8" fill="#4f5d75">
+    <text x="24" y="524" letter-spacing="0.14em">LEGEND</text>
+    <rect x="96" y="514" width="20" height="12" rx="2" fill="rgba(79,93,117,0.10)" stroke="#7a8399"/><text x="124" y="523">trainer action</text>
+    <rect x="216" y="514" width="20" height="12" rx="2" fill="#fff" stroke="#2d3142"/><text x="244" y="523">system step</text>
+    <rect x="328" y="514" width="20" height="12" rx="2" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.30)" stroke-dasharray="4,3"/><text x="356" y="523">off-path outcome</text>
+    <rect x="460" y="514" width="20" height="12" rx="2" fill="rgba(235,108,54,0.10)" stroke="#eb6c36"/><text x="488" y="523">the one human pause (LangGraph interrupt)</text>
+    <line x1="700" y1="520" x2="728" y2="520" stroke="#2e5aa8" stroke-width="1.2"/><text x="736" y="523">API call from the UI</text>
+    <line x1="848" y1="520" x2="876" y2="520" stroke="#4f5d75" stroke-dasharray="5,4" stroke-width="1.2"/><text x="884" y="523">only on failure</text>
+  </g>
+</svg>
+
+<div class="cards">
+  <div class="card">
+    <p class="eyebrow">The voice claim, checked</p>
+    <div class="card-header"><span class="dot coral"></span><h3>Three points</h3></div>
+    <ul>
+      <li><b>Parse in parallel: confirmed by the plan, not shown by the mockup.</b> PLAN.md §2 draws the three parsers side by side (lines 74–80). The mockup's fake event log runs them one after another (index.html 505–509). Safe either way: only parse_tr calls the LLM.</li>
+      <li><b>Check before generating: confirmed, with a correction.</b> align_sources matches TR element ↔ CBC LO ↔ Session Plan topics, then the run pauses (PLAN.md 82–90, index.html 637–648). It does not check criteria. Criteria tracing is the validator's job, after drafting (T13b).</li>
+      <li><b>Warn and continue on a mismatch: half right.</b> An unmatched LO is warned and blocked, the rest continue (index.html 645). A source that can't be parsed is a hard stop (index.html 677–679).</li>
+    </ul>
+  </div>
+  <div class="card">
+    <p class="eyebrow">Mockup vs plan</p>
+    <div class="card-header"><span class="dot"></span><h3>Where they disagree</h3></div>
+    <ul>
+      <li>The mockup has a sign-in screen and institution switcher (index.html 620). The plan locks <b>no auth</b>. DESIGN_SPEC §7 item 8 already flags this.</li>
+      <li>A wrong match can't be fixed in the app: <code>/resume</code> takes only <code>uc_id</code> and <code>lo_ids</code>, so the trainer must replace a source file (DESIGN_SPEC §7 item 7).</li>
+    </ul>
+  </div>
+  <div class="card">
+    <p class="eyebrow">Built today</p>
+    <div class="card-header"><span class="dot"></span><h3>Status</h3></div>
+    <ul>
+      <li>FastAPI skeleton, <code>/health</code>, stub <code>GET /projects</code>.</li>
+      <li>Migrations 0001–0002 live on Supabase.</li>
+      <li>No parser, graph node, Inngest function or Nuxt app yet.</li>
+    </ul>
+  </div>
+</div>
+<footer>Sources: chat-ui-mockup/index.html, chat-ui-mockup/DESIGN_SPEC.md, docs/plan/PLAN.md §2, docs/todos/BUILD_CHECKLIST.md · 2026-12-24</footer>
+</main>
+</body>
+</html>

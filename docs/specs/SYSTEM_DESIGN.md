@@ -58,7 +58,8 @@ Competency-Based Learning Material.
 - Persist multiple document-sets ("projects") even though MVP is single-user.
 
 ### Non-functional
-- **Cost:** $0 API spend for MVP. Free-tier LLM and embeddings only.
+- **Cost:** low LLM spend. The LLM is a paid OpenAI-compatible API, so every call costs
+  money; Supabase is the only free-tier service. No embeddings in the MVP.
 - **Reliability:** the agent graph must not silently produce malformed output, and a
   single bad LO/section must not sink the entire run (partial success, not all-or-nothing).
 - **Observability:** every node transition is inspectable, mid-run. This is also the
@@ -70,7 +71,8 @@ Competency-Based Learning Material.
 ### Constraints
 - Solo build, no fixed deadline (see `PLAN.md` §"Deadline" for why that's treated as a risk).
 - Stack fixed by `PLAN.md`: FastAPI + LangGraph + Inngest + Supabase (Postgres +
-  Storage) + Nuxt UI (minimal UI, separate process) + free-tier Groq/OpenRouter. **Pinecone/embeddings cut
+  Storage) + Nuxt UI (minimal UI, separate process) + an OpenAI-compatible LLM API
+  (`LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`). **Pinecone/embeddings cut
   from MVP**. Retrieval sits behind `RetrieverProtocol` with a few-shot default.
 
 ---
@@ -92,8 +94,8 @@ Competency-Based Learning Material.
        │                                                                    │ invoke
        │                                                                    ▼
        │                                                             ┌───────────────┐     ┌────────────────┐
-       └──────────────────────────────────────────────────────────  │  Inngest fn   │────▶│ Groq/OpenRouter│
-                                                                     │ runs LangGraph│     │ (LLM, free tier)│
+       └──────────────────────────────────────────────────────────  │  Inngest fn   │────▶│ OpenAI-compat. │
+                                                                     │ runs LangGraph│     │ LLM API        │
                                                                      └───────┬───────┘     └────────────────┘
                                                                              │
                                                                              ▼
@@ -346,7 +348,7 @@ guessing even without real auth, at zero cost.
 
 There are three separate retry and failure layers. Don't conflate them.
 
-1. **Transient API failures** (Groq/OpenRouter 429s, timeouts, 5xxs).
+1. **Transient API failures** (LLM API 429s, timeouts, 5xxs).
    Wrap every external call with exponential backoff (`tenacity`, 3 to 5 attempts). This is
    plumbing, not part of the graded agent logic. It should be invisible when it works.
 
@@ -367,7 +369,7 @@ There are three separate retry and failure layers. Don't conflate them.
    retries on a transient error, uncaught exception). Job status → `failed`, error
    surfaced verbatim in `jobs.error`. **Do not auto-retry the whole job.** Nodes have
    side effects (Storage writes, database rows) and re-running from scratch on a partial
-   failure wastes free-tier rate-limit budget. **(assumption, revisit if it becomes
+   failure pays for every LLM call again. **(assumption, revisit if it becomes
    annoying):** the trainer fixes the cause and calls `POST /projects/{id}/parse` again, which
    starts a new job. Resuming a failed job from its checkpoint is not in the MVP.
 
@@ -400,9 +402,8 @@ an **assumption** from the sample Session Plan, as is four sheets per topic (one
 Sheet each); the real counts come from the parsed plan.
 Retries add up to two calls per failed sheet, so the worst case is about three times that. The
 few-shot retrieval lookup is not an LLM call. The real constraint isn't throughput, it's
-free-tier **rate limits** (e.g. Groq's free tier is commonly ~30 req/min depending on model),
-so a run needs pacing (stagger Drafter calls, don't fan them all out at once) and takes at
-least 2 minutes. Milestone 0's smoke test should also note observed rate-limit behavior.
+the LLM provider's **rate limits** and per-call cost, so a run may need pacing (stagger Drafter
+calls, don't fan them all out at once). Milestone 0's smoke test should also note observed rate-limit behavior.
 
 ### What doesn't need solving now, and why
 - **Horizontal scaling / multiple workers:** not needed at single-user MVP. If this
@@ -416,7 +417,7 @@ least 2 minutes. Milestone 0's smoke test should also note observed rate-limit b
   query in §3 needs a `user_id` scope added.
 - **Full-qualification scope (all competencies, not one):** the milestone structure in
   `PLAN.md` treats this as a config change once the single-competency loop is proven,
-  but at that volume (~4× the calls above), free-tier rate limits stop being a minor
+  but at that volume (~4× the calls above), rate limits and cost stop being a minor
   pacing concern and become the dominant design constraint; likely needs chunking into
   one sub-job per competency rather than one job for the whole qualification.
 
@@ -455,11 +456,11 @@ list. It's additive, not a blocker.
 2. Split into separate Inngest functions with their own concurrency, likely by node weight
    (parsers cheap, drafters heavy).
 3. Chunk full-qualification runs into per-competency sub-jobs once single-competency is
-   proven, driven by free-tier rate-limit reality rather than assumption.
+   proven, driven by measured rate-limit and cost reality rather than assumption.
 4. Add checkpoint/resume to jobs if manual re-triggering after a job-level failure
    proves costly in practice.
-5. Consider a paid LLM tier for the Drafter/Validator nodes specifically (not a full
-   swap) if Milestone 0's smoke test shows the free model is unreliable at structured
+5. Consider a stronger model for the Drafter/Validator nodes specifically (not a full
+   swap) if Milestone 0's smoke test shows the chosen model is unreliable at structured
    output. See `PLAN.md` §3.
 6. Add LangSmith tracing if the capstone writeup would benefit from visual run traces.
 

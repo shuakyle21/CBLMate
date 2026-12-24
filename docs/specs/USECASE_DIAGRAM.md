@@ -36,7 +36,7 @@ flowchart LR
         UC14(["Download Generated Documents"])
     end
 
-    LLM[["Groq / OpenRouter LLM"]]
+    LLM[["OpenAI-compatible LLM API"]]
     Supabase[["Supabase (Postgres/Storage)"]]
     Pinecone[["Pinecone (RAG insurance, unused by default)"]]
 
@@ -87,7 +87,7 @@ flowchart LR
 
 | System | Role |
 |:-------|:-----|
-| Groq/OpenRouter LLM | Structures extracted TR table rows, and drafts CBLM sections. Does *not* validate, since validation is deterministic. CBC and Session Plan parsing use **no LLM**. See UC4/UC5 |
+| OpenAI-compatible LLM API | Structures extracted TR table rows, and drafts CBLM sections. Does *not* validate, since validation is deterministic. CBC and Session Plan parsing use **no LLM**. See UC4/UC5 |
 | Supabase | Stores uploaded files, structured data, job state, and generated documents |
 | Pinecone | Exemplar-vector backend behind `RetrieverProtocol`, kept as RAG insurance and **unused by default**; the MVP retriever is few-shot, no vector store or embeddings call |
 

@@ -48,6 +48,9 @@ Open:
 - [ ] **T1b. Schema truth.** Compare the live DB with the models: `source_uploads.role`
       accepts `session_plan`; `generated_documents.lo_id` NOT NULL; no `session_plan` /
       `cbc_module` left in `doc_type` or `corpus_chunks.section_type`.
+      *Comparison done 2026-12-24 (read-only), not yet fixed:* `generated_documents.lo_id` is
+      still **nullable** in the live DB; no CHECK constraints on role/status/doc_type/section_type;
+      id columns have no DB default. These are the drift fixes for `0003`.
 - [ ] **T1b.** New migration `0003`: `tr_cache` (file SHA-256 → structure JSON), `generated_documents.sheet_number`, `jobs.selected_uc_id` and `selected_lo_ids`, the three `jobs.*_upload_id` columns, `parsed_structures.job_id`, nullable `generated_documents.content` and `storage_path`, plus any drift
       fixes. Do not edit `0001`/`0002`. Run on the throwaway Supabase project before the real one.
 - [ ] **T1b.** `TrCache` model exported from `models/__init__.py`; pytest still collects.
@@ -55,17 +58,22 @@ Open:
 ## 1a. Truth and hygiene (do first)
 
 - [ ] **T0. Fixture hygiene.** `private/` gitignored and holding the real CBC and CBLM `.docx`.
-- [ ] **T0.** Sanitized CBC and CBLM sample in `fixtures/sanitized/` (names, institution, logos,
+      *Checked 2026-12-24:* `.gitignore` has no `private/` entry and no `private/` folder exists yet.
+- [ ] **T0.** *(Checked 2026-12-24: `fixtures/sanitized/` does not exist yet.)* Sanitized CBC and CBLM sample in `fixtures/sanitized/` (names, institution, logos,
       headers/footers, comments, tracked changes and document properties removed).
 - [ ] **T0.** Grep of the unzipped XML finds no institution or person names; you opened both in Word.
 - [ ] **T1a. Clean tree and docs truth.** Working tree committed as logical commits;
       `.idea/` unstaged and ignored; `stash@{0}` inspected.
-- [ ] **T1a.** `docs/plan/PLAN.md` carries the three-upload / parsed-Session-Plan /
+      *Checked 2026-12-24:* `.idea/` is ignored. Still open: the local tree has untracked files
+      and a modified `backend/alembic/versions/0001_initial.py` (an applied migration: revert,
+      don't commit), and `stash@{0}` is still there.
+- [x] **T1a.** `docs/plan/PLAN.md` carries the three-upload / parsed-Session-Plan /
       interrupt-after-align text from `HEAD:docs/plans/PLAN.md` plus Inngest, `tr_cache`,
       tagline and the Nuxt reversal.
-- [ ] **T1a.** UI references say Nuxt and stale paths are fixed in `CLAUDE.md`, `SYSTEM_DESIGN.md` §2,
+- [x] **T1a.** UI references say Nuxt and stale paths are fixed in `CLAUDE.md`, `SYSTEM_DESIGN.md` §2,
       `ARCHITECTURE.md`, `DESIGN.md`, `chat-ui-mockup/DESIGN_SPEC.md`. The `grep` in the
-      pre-plan T1a shows only intentional history notes.
+      pre-plan T1a shows only intentional history notes. (Verified 2026-12-24; the last
+      Redis/RQ/Gradio leftovers in `SYSTEM_DESIGN_GUIDE.md` were fixed with the stack update.)
 
 ## 1b. Project API
 
@@ -81,8 +89,10 @@ Open:
 
 ## 2. M0 smoke test (gate before any graph code)
 
-- [ ] **T3.** Hand-label one competency as ground truth (TR Elements → performance criteria).
+- [x] **T3.** Hand-label one competency as ground truth (TR Elements → performance criteria).
+      Done: `fixtures/m0_ground_truth.json` ("Work in Team Environment", unit `500311106`), on `main`.
 - [ ] **T4.** Nested Pydantic contract and a throwaway 10× script against the chosen model.
+- [ ] **T4.** `LLM_BASE_URL` added to `core/config.py` and `.env.example` beside `LLM_API_KEY`/`LLM_MODEL`, so any OpenAI-compatible endpoint is set by env vars alone (`PLAN.md` §1 LLM row, 2026-12-24).
 - [ ] **T4.** Gate on **criteria attaching to the correct LO**, not just schema validity.
 - [ ] **T4.** Record rate-limit behaviour in `docs/m0-smoke-test.md`; it drives pacing in T12.
 - [ ] **T4.** Decision written down: ≥9/10 proceed, else stronger drafter model or lean on the retry edge.
@@ -192,6 +202,8 @@ with review card, Activity, Report, Documents. `frontend/` (Next.js) stays froze
 
 **Stretch (only after Checkpoint 4, cut first)**
 - [ ] **T22.** Canvas read-only preview; needs a new `GET /documents/{id}/content`.
+      Library chosen 2026-12-24: `docx-preview` (preview only, no editing; `PLAN.md` §1
+      Output preview row). Still stretch: build after T18, cut first.
 - [ ] **T23.** Run-history sidebar; needs a new `GET /projects/{id}/jobs`.
 
 ## 8. Packaging and submission

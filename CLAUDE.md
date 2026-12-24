@@ -116,6 +116,8 @@ of sync with the code.**
   this first. `docs/plan/PLANNING_DIAGRAM.md` is the accompanying diagram.
   `docs/plans/PROJECT_MANAGEMENT.md`: GitHub Project setup, issue taxonomy, labels,
   automation mapping, and operating cadence for execution tracking.
+- `docs/capstone/ONE_PAGER.md`: FlyRank capstone M1 one-pager (problem, 10x claim,
+  concepts, non-goal). Becomes the submission document.
 - `docs/todos/BUILD_CHECKLIST.md`: the actual build order. Source of truth for "what's
   done."
 - `docs/specs/CBC_DOMAIN_RULES.md`: TESDA domain rules, house rules, and the

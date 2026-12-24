@@ -36,7 +36,7 @@ area.
 | Input | **Three required uploads: official TESDA TR PDF, Enhanced CBC `.docx`, trainer's Session Plan (PDF, format to be confirmed at M1)** | All three are trainer-owned. TRs are digitally-typed text PDFs, so no OCR or vision is needed. REVISED 2026-08-22: the Session Plan changed from generated output to required input |
 | MVP document volume | **One competency (~4 to 5 LOs)**, not a full qualification | A full qualification multiplies the CBLM sections in one job several times over. That proves nothing extra about the agent design and raises free-tier rate-limit risk |
 | Session Plan | **Not generated. Required input, parsed without an LLM.** | REVISED 2026-08-22. `parse_session_plan` reads the topic list and numbering, and `draft_cblm` keeps them, printed as `1.1-1`. See `CBC_DOMAIN_RULES.md` §9 |
-| CBLM scope | Per LO: Information Sheet, Task/Job/Operation Sheet (each with its Performance Criteria Checklist), Self-Check, Answer Key | Standard CBLM section set |
+| CBLM scope | Per Session Plan topic, grouped by LO: Information Sheet, Task/Job/Operation Sheet (each with its Performance Criteria Checklist), Self-Check, Answer Key | Standard CBLM section set |
 | CBC Module | **Not generated. Required input.** | REVERSED AGAIN 2026-08-18 (final). The Enhanced CBC is uploaded alongside the TR, not derived. This deletes the pipeline's hardest node and its compounding-error chain. Deterministic string rules and the Style Specification Matrix still apply to generated output. See `CBC_DOMAIN_RULES.md` |
 | Output | Generate → export to `.docx` via **docxtpl** against real TESDA template files | No in-app rich editor to build; trainer does final edits in Word |
 | Pipeline order | **TR + Enhanced CBC + Session Plan → parse → align → ⏸ trainer reviews the alignment and picks UC + LO(s) → CBLM** | REVISED 2026-08-22. One job with one interrupt, right after `align_sources`. CBLM is the only generated output |
@@ -90,7 +90,7 @@ Upload TR (.pdf)  +  Enhanced CBC (.docx)  +  Session Plan      ← all required
         ╚═════════════════════════════════════╝
                            ▼   same job, resumed from the checkpoint
                 ┌──────────────────────┐
-                │ draft_cblm (agent)   │  4 sections per LO; topics and
+                │ draft_cblm (agent)   │  4 sections per topic; topics and
                 │                      │  numbering come from the Session Plan
                 └──────────┬───────────┘
                            ▼

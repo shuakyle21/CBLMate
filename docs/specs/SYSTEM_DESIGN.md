@@ -42,7 +42,7 @@ grilling session, it's marked **(assumption)**. Flag it if you'd choose differen
   single bad LO/section must not sink the entire run (partial success, not all-or-nothing).
 - **Observability:** every node transition is inspectable, mid-run. This is also the
   capstone's evidence that the "agent workflow" is real orchestration, not a black box.
-- **Latency:** not real-time. A full competency run (~30 LLM calls, see §6) completing in
+- **Latency:** not real-time. A full competency run (~60 LLM calls, see §6) completing in
   low single-digit minutes is acceptable; this is a background job, not a request.
 - **Availability:** none required beyond local dev. There is one user and one machine.
 
@@ -110,8 +110,9 @@ row, which spans the pause. One job is two Inngest runs:
   the UI polling forever.
 - **Concurrency is limited to 1.** Two jobs running at once would share one LLM rate limit.
 
-**No vector store.** Retrieval sits behind `RetrieverProtocol`; the MVP implementation is a
-few-shot lookup. A Pinecone adapter is retained but unused. See `PLAN.md` §1.
+**No vector store.** Retrieval will sit behind `RetrieverProtocol`; the MVP implementation is a
+few-shot lookup, with a Pinecone adapter kept as a fallback. Planned, not built yet. See
+`PLAN.md` §1.
 
 ### Data flow
 1. Client uploads **all three** sources → `POST /projects/{id}/sources` (×3,
@@ -210,7 +211,8 @@ job_events (                             -- per-node trace, drives both UI progr
                                           -- | 'apply_house_rules' | 'validator'
   lo_id         text,                    -- null for job-level nodes (parsers, align_sources)
   status        text not null,           -- started|succeeded|failed|retried
-  detail        jsonb,                   -- e.g. {"retry_count": 1, "reason": "..."}
+  detail        jsonb,                   -- e.g. {"retry_count": 1, "sheet_number": "1.1-1",
+                                          -- "reason": "..."}
   created_at    timestamptz default now()
 )
 
@@ -221,6 +223,8 @@ generated_documents (
   doc_type      text not null,           -- 'info_sheet' | 'task_sheet' | 'self_check'
                                           -- | 'answer_key'
   lo_id         text not null,
+  sheet_number  text not null,           -- as printed, e.g. '1.1-1'. With lo_id and doc_type it
+                                          -- names one sheet. Not migrated yet (0003)
   section_type  text,                    -- null unless doc_type = 'cblm_section'
   content       jsonb not null,          -- STRUCTURED content, not just the rendered file.
                                           -- Required so post-MVP chat / "Improve with AI"
@@ -278,7 +282,7 @@ GET    /jobs/{job_id}/events                         (optional, if events list g
        → [job_event...]
 
 GET    /projects/{id}/documents
-       → [{ doc_type, lo_id, section_type?, status, download_url }]
+       → [{ doc_type, lo_id, sheet_number, section_type?, status, download_url }]
 
 GET    /documents/{doc_id}/download
        → signed Supabase Storage URL (redirect) or streamed file
@@ -299,14 +303,14 @@ There are three separate retry and failure layers. Don't conflate them.
    plumbing, not part of the graded agent logic. It should be invisible when it works.
 
 2. **Validation failure → LangGraph retry edge** (the graded conditional branching).
-   Validator fails a specific LO's CBLM section → route back to that section's Drafter
+   Validator fails a specific sheet (LO, type, number) → route back to that sheet's Drafter
    with the validation failure reason appended to its prompt context. A sheet the Session
    Plan lists but the draft lacks is such a failure; the matching rules are in
    `CBC_DOMAIN_RULES.md` §9. (Session Plan has
    no drafter and nothing to validate here. It is its own failure mode, e.g. an unexpected
    table layout, is a `parse_session_plan` failure and belongs to point 3 below, the same
    as a TR/CBC parse failure.)
-   Bounded at **2 retries per section** (confirmed 2026-12-24). On exhausting retries: mark that
+   Bounded at **2 retries per sheet** (confirmed 2026-12-24). On exhausting retries: mark that
    `generated_documents` row `status = 'failed_after_retries'`, log a `job_events` entry,
    and **let the rest of the pipeline continue**. One bad LO does not fail the whole
    competency run. The job's final status is `done` with a partial-failure summary, not
@@ -343,15 +347,14 @@ behavior for a real tool.
 ## 6. Scale and reliability
 
 ### Load estimate (MVP)
-One competency run ≈ 1 Parser call (TR structuring) + (5 LOs × ~2 section-type retrieval
-queries) + (5 LOs × 4 CBLM drafts) ≈ **~30 LLM calls per run**, single user, essentially
-zero concurrency. (Down from the earlier two-output design's ~35. Cutting Session Plan
-*generation* removes 5 drafter calls, a modest saving since CBLM's 4-sections-per-topic
-drafting was always the dominant cost, not Session Plan.) The real constraint isn't
-throughput, it's free-tier **rate limits** (e.g.
-Groq's free tier is commonly ~30 req/min depending on model). Milestone 0's smoke test
-should also note observed rate-limit behavior, since a ~30-call run may need pacing
-(stagger Drafter calls, don't fan them all out at once).
+One competency run ≈ 1 Parser call (TR structuring) + (5 LOs × ~3 topics × 4 sheet drafts)
+≈ **~60 LLM calls per run**, single user, essentially zero concurrency. Three topics per LO is
+an **assumption** from the sample Session Plan; the real count comes from the parsed plan.
+Retries add up to two calls per failed sheet, so the worst case is about three times that. The
+few-shot retrieval lookup is not an LLM call. The real constraint isn't throughput, it's
+free-tier **rate limits** (e.g. Groq's free tier is commonly ~30 req/min depending on model),
+so a run needs pacing (stagger Drafter calls, don't fan them all out at once) and takes at
+least 2 minutes. Milestone 0's smoke test should also note observed rate-limit behavior.
 
 ### What doesn't need solving now, and why
 - **Horizontal scaling / multiple workers:** not needed at single-user MVP. If this
@@ -442,7 +445,7 @@ corpus rules does not arise.
    endpoint… the refusal is the design."* That refusal is correct **for MVP**. A retry
    button that could only restart the whole run would be lying. But "Improve with AI" *is*
    per-section regeneration, so record this as **not in MVP**, not *never*.
-3. **`RetrieverProtocol`** already exists as the seam for mechanism 3.
+3. **`RetrieverProtocol`** is the planned seam for mechanism 3.
 
 ### What must stay true if it is built
 

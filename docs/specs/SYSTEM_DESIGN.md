@@ -49,7 +49,8 @@ grilling session, it's marked **(assumption)**. Flag it if you'd choose differen
 ### Constraints
 - Solo build, no fixed deadline (see `PLAN.md` §"Deadline" for why that's treated as a risk).
 - Stack fixed by `PLAN.md`: FastAPI + LangGraph + Inngest + Supabase (Postgres +
-  Storage) + Nuxt UI (minimal UI, separate process) + free-tier Groq/OpenRouter. **Pinecone/embeddings cut
+  Storage) + Nuxt UI (minimal UI, separate process) + an OpenAI-compatible LLM API
+  (`LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`). **Pinecone/embeddings cut
   from MVP**. Retrieval sits behind `RetrieverProtocol` with a few-shot default.
 
 ---
@@ -71,8 +72,8 @@ grilling session, it's marked **(assumption)**. Flag it if you'd choose differen
        │                                                                    │ invoke
        │                                                                    ▼
        │                                                             ┌───────────────┐     ┌────────────────┐
-       └──────────────────────────────────────────────────────────  │  Inngest fn   │────▶│ Groq/OpenRouter│
-                                                                     │ runs LangGraph│     │ (LLM, free tier)│
+       └──────────────────────────────────────────────────────────  │  Inngest fn   │────▶│ OpenAI-compat. │
+                                                                     │ runs LangGraph│     │ LLM API        │
                                                                      └───────┬───────┘     └────────────────┘
                                                                              │
                                                                              ▼
@@ -294,7 +295,7 @@ guessing even without real auth, at zero cost.
 
 There are three separate retry and failure layers. Don't conflate them.
 
-1. **Transient API failures** (Groq/OpenRouter/embeddings 429s, timeouts, 5xxs).
+1. **Transient API failures** (LLM API 429s, timeouts, 5xxs).
    Wrap every external call with exponential backoff (`tenacity`, 3 to 5 attempts). This is
    plumbing, not part of the graded agent logic. It should be invisible when it works.
 
@@ -346,8 +347,8 @@ queries) + (5 LOs × 4 CBLM drafts) ≈ **~30 LLM calls per run**, single user, 
 zero concurrency. (Down from the earlier two-output design's ~35. Cutting Session Plan
 *generation* removes 5 drafter calls, a modest saving since CBLM's 4-sections-per-topic
 drafting was always the dominant cost, not Session Plan.) The real constraint isn't
-throughput, it's free-tier **rate limits** (e.g.
-Groq's free tier is commonly ~30 req/min depending on model). Milestone 0's smoke test
+throughput, it's the LLM provider's **rate limits** (free tiers are
+commonly around 30 req/min, depending on model). Milestone 0's smoke test
 should also note observed rate-limit behavior, since a ~30-call run may need pacing
 (stagger Drafter calls, don't fan them all out at once).
 

@@ -89,7 +89,7 @@ sequenceDiagram
     participant API as FastAPI
     participant R as Inngest
     participant W as Inngest function<br/>(LangGraph)
-    participant LLM as Groq/OpenRouter
+    participant LLM as OpenAI-compatible LLM
     participant DB as Supabase<br/>(PG + Storage)
 
     T->>UI: select TR PDF, CBC .docx, Session Plan PDF

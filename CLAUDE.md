@@ -187,7 +187,9 @@ of sync with the code.**
   misattributes performance criteria to the wrong element. Don't regress to it.
 - Vector store / embeddings: **cut from MVP.** Retrieval sits behind `RetrieverProtocol`
   with a few-shot default; a Pinecone adapter is kept as insurance in case the capstone
-  rubric names RAG. LLM: free-tier cloud API (Groq/OpenRouter).
+  rubric names RAG. LLM: an OpenAI-compatible API, set by
+  `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` (since 2026-12-24; the model is not named in
+  the docs for now). Database and storage stay on Supabase (confirmed 2026-12-24).
 - Orchestration: LangGraph, explicit state + conditional branching. This *is* the
   graded artifact, so don't collapse it into a simpler chain.
 - Execution: Inngest background functions, not synchronous request/response. Since
@@ -197,7 +199,8 @@ of sync with the code.**
   (uploads, job-status view, review step, download link). Do not build a full trainer
   dashboard/product. `frontend/` (Next.js) stays, frozen.
 - Output: generate → `.docx` via `docxtpl` against real TESDA template files. No
-  in-app rich editor.
+  in-app rich editor. The Nuxt canvas shows a **read-only** preview of the `.docx`
+  (`docx-preview`, since 2026-12-24); the trainer downloads it to edit in Word.
 - Output validation is deterministic (structural checks), not another LLM call.
 
 ## Working conventions

@@ -328,7 +328,7 @@ screen.**
 | N8 | **LO group** | Disclosure per LO with its four section rows: open, download. A failed section says "Not generated. Validation failed after 2 retries." and has no retry |
 | N9 | **Alignment review card** | Unit select, table of CBC outcome, TR element and Session Plan topics, one checkbox per LO, unmatched rows disabled and labelled. The footer with Generate stays pinned while the card scrolls |
 | N10 | **Criterion chip and trace** | `AC 2.2` chip opening CBC criterion, TR performance criterion and Session Plan topics |
-| N11 | **Canvas** | White A4 preview, read-only in MVP, with traceability chips that do not print |
+| N11 | **Canvas** | White A4 preview, read-only in MVP, with traceability chips that do not print. The generated `.docx` is rendered with `docx-preview` (2026-12-24); page breaks may not match Word exactly, so the download is the real output |
 | N12 | **Thinking toggle** | On LLM chat replies only: a closed disclosure above the answer, "Thought for N seconds", with a chevron that turns when open. Pipeline messages have none. It needs a model that returns reasoning |
 
 ---

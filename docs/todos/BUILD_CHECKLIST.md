@@ -83,6 +83,7 @@ Open:
 
 - [ ] **T3.** Hand-label one competency as ground truth (TR Elements → performance criteria).
 - [ ] **T4.** Nested Pydantic contract and a throwaway 10× script against the chosen model.
+- [ ] **T4.** `LLM_BASE_URL` added to `core/config.py` and `.env.example` beside `LLM_API_KEY`/`LLM_MODEL`, so any OpenAI-compatible endpoint is set by env vars alone (`PLAN.md` §1 LLM row, 2026-12-24).
 - [ ] **T4.** Gate on **criteria attaching to the correct LO**, not just schema validity.
 - [ ] **T4.** Record rate-limit behaviour in `docs/m0-smoke-test.md`; it drives pacing in T12.
 - [ ] **T4.** Decision written down: ≥9/10 proceed, else stronger drafter model or lean on the retry edge.

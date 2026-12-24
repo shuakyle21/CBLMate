@@ -23,7 +23,7 @@ Nuxt (minimal UI)    ──▶  FastAPI  ──event────▶  Inngest
                                                       │
                         ┌──────────────┬──────────────┼──────────────┐
                         ▼              ▼              ▼              ▼
-                  Groq/OpenRouter   RetrieverProtocol  Pinecone     Supabase
+                  OpenAI-compatible RetrieverProtocol  Pinecone     Supabase
                      (LLM)         (few-shot default) (unused by  (Postgres + Storage)
                                                         default,
                                                         RAG insurance)

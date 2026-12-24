@@ -318,8 +318,8 @@ Each one needs a decision from you; none has been changed in the other docs yet.
    (that endpoint no longer exists); §5 point 1 mentions embeddings (cut); §3's
    `generated_documents.section_type` comment refers to `doc_type = 'cblm_section'`,
    which is no longer a value; §6 lists "single Supabase project" twice.
-6. **Two `PLAN.md` files.** `docs/plan/PLAN.md` and `docs/plans/PLAN.md` both exist and
-   differ. `CLAUDE.md` points to `docs/plans/`. The old folder is a drift risk.
+6. ~~**Two `PLAN.md` files.**~~ Resolved: only `docs/plan/PLAN.md` remains;
+   `docs/plans/` now holds only the project-management docs.
 
 ## 10. Questions to think through before you build
 

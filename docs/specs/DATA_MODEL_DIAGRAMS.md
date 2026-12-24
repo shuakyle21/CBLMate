@@ -192,7 +192,7 @@ flowchart TD
     B -->|"parse_cbc"| D["Parse CBC .docx (no LLM)"]
     B -->|"parse_session_plan"| F1["Parse Session Plan tables<br/>(no LLM)"]
     B -->|"align_sources"| E["Join TR Element to CBC LO<br/>to Session Plan LO heading"]
-    B -->|"cblm_drafter"| G["Draft one LO's<br/>4 CBLM sections"]
+    B -->|"cblm_drafter"| G["Draft one LO's<br/>sheets, per topic"]
     B -->|"apply_house_rules"| F2["Deterministic post-processing"]
     B -->|"validator"| H["Check structure"]
     B -->|"export"| I["Render and store DOCX"]

@@ -79,7 +79,7 @@ Parser (TR + CBC + Session Plan) ──▶ align_sources
                                           │
                                  resume ──┘
                                           ▼
-                          CBLM Drafter (4 sections per LO,
+                          CBLM Drafter (listed sheets per topic,
                           topic numbering read from parsed
                           Session Plan, not derived)
                                           │
@@ -184,7 +184,7 @@ Three layers, deliberately not conflated (detail in `SYSTEM_DESIGN.md` §5):
 
 - **Low LLM spend.** The LLM is a paid OpenAI-compatible API; Supabase is the only
   free-tier service, and there are no embeddings or vector store in the MVP. Every call
-  costs money, and the provider still has **rate limits**: a ~30-call run must be paced,
+  costs money, and the provider still has **rate limits**: a ~60-call run must be paced,
   not fanned out.
 - **No GPU, no local models.** Rules out layout-model parsers like Docling.
 - **No OCR.** TRs are digitally-typed; the text layer carries OCR-era spacing damage

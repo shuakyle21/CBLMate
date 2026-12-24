@@ -33,7 +33,7 @@ flowchart TD
 
     ALIGN --> INTERRUPT{{"<b>⏸ interrupt_before</b><br/>trainer reviews alignment,<br/>picks UC + LO(s)<br/>checkpoint; job ends"}}
 
-    INTERRUPT -->|"POST /jobs/{id}/resume"| CBLM["<b>cblm_drafter</b><br/>4 sections per selected LO<br/>info / task / self-check / key<br/>topic numbering FROM parsed<br/>Session Plan, not derived"]
+    INTERRUPT -->|"POST /jobs/{id}/resume"| CBLM["<b>cblm_drafter</b><br/>sheets per topic of selected LOs<br/>info / task / self-check / key<br/>topic numbering FROM parsed<br/>Session Plan, not derived"]
 
     CBLM --> HOUSE["<b>apply_house_rules</b><br/>deterministic<br/>NO LLM call"]
 
@@ -361,7 +361,7 @@ flowchart TD
         direction TB
         C1["Inngest run crashes<br/>or parser unusable"] --> C2["jobs.status = failed<br/>error surfaced verbatim"]
         C2 --> C3["<b>NO auto-retry</b> (retries=0)<br/>side-effecting nodes make<br/>blind re-runs non-idempotent"]
-        C3 --> C4["trainer re-triggers<br/>POST /generate manually"]
+        C3 --> C4["trainer re-triggers<br/>POST /projects/{id}/parse again"]
     end
 
     A4 --> B1
@@ -627,5 +627,5 @@ flowchart LR
 | 5 | Failure layers | flowchart | Which retry mechanism handles which kind of failure? |
 | 6 | Retrieval (superseded design) | flowchart | Why is retrieval insurance-only, not the grounding source? |
 | 7 | Parser internals | flowchart | Why table extraction rather than flat text? |
-| 8 | Rate-limit budget | flowchart | How does a ~30-call job avoid tripping the provider's rate limit? |
+| 8 | Rate-limit budget | flowchart | How does a ~60-call job avoid tripping the provider's rate limit? |
 | 9 | Observability | flowchart | Where does the progress bar and the M4 demo trace come from? |

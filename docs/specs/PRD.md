@@ -67,9 +67,9 @@ Per competency run:
 |---|---|---|
 | CBC Module | none | **Not produced.** Required upload, parsed deterministically. |
 | Session Plan | none | **Not produced.** Required upload, parsed deterministically. It supplies CBLM's topic numbering directly. |
-| CBLM section-set | 4 per LO: Information Sheet, Task/Job/Operation Sheet, Self-Check, Answer Key | LLM drafter, TR-grounded (not retrieval-grounded) |
+| CBLM section-set | Per topic: Information Sheet, Task/Job/Operation Sheet (each with its Performance Criteria Checklist), Self-Check, Answer Key | LLM drafter, TR-grounded (not retrieval-grounded) |
 
-For ~5 LOs that is 20 documents, ≈30 LLM calls (`SYSTEM_DESIGN.md` §6).
+For ~5 LOs with ~3 topics each that is about 60 sheets and 60 LLM calls (`SYSTEM_DESIGN.md` §6).
 
 **Grounding contract (revised 2026-08-18: TR-grounded traceability, not exemplar RAG).**
 The uploaded TR supplies **facts** via the prompt, parsed in full as the grounding
@@ -191,7 +191,7 @@ artifact. M7 (the minimal Nuxt UI) is additive.
 | Risk | Mitigation |
 |---|---|
 | The chosen model is unreliable at strict structured output | M0 smoke test before the graph is built; fallback is a stronger model on Drafter/Validator only, or lean on the retry edge |
-| Provider rate limits throttle a ~30-call run | Pace/stagger drafter calls; measure during M0 |
+| Provider rate limits throttle a ~60-call run | Pace/stagger drafter calls; measure during M0 |
 | Unbounded timeline → scope drift | Milestones are independently demo-able; M6 is the declared floor |
 | Silent parse misattribution (TR criteria, or Session Plan numbering) | Table-aware extraction is locked for all three sources; M1's demo is specifically about criteria attribution and the three-way join |
 | ~~Exemplars that quote their source TR inline leak facts anyway~~ | **Superseded.** Grounding is TR-traceability, not exemplar RAG (see §4); retrieval is insurance-only, not on the critical path |

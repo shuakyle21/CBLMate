@@ -15,8 +15,9 @@ exist. Everything below the API layer is design, not code.
 
 A trainer has three documents they already own: the **TR** (the official standard), the
 **Enhanced CBC** (their course structure), and their **Session Plan** (their topic list
-with `1.1.1`-style numbers). They want **CBLM** sections (Information Sheet, Task Sheet,
-Self-Check, Answer Key) for each topic, as Word files that match TESDA templates, and every
+with `1.1-1`-style numbers). They want **CBLM** sections (Information Sheet, Task Sheet,
+Self-Check, Answer Key, plus Operation or Job Sheets where the Session Plan lists them, each
+with its Performance Criteria Checklist) for each topic, as Word files that match TESDA templates, and every
 generated sentence must trace back to an assessment criterion. The system reads the three
 documents, lines them up, lets the trainer check the line-up and pick which Learning
 Outcomes to generate, then drafts, checks and exports.
@@ -138,7 +139,7 @@ at this scale.
 |---|---|---|---|---|
 | `parse_tr` | Yes (structuring only) | TR PDF | `TRData` (UCs, Elements, PCs, Critical Aspects) | Job fails — nothing works without the TR |
 | `parse_cbc` | No | CBC `.docx` | `CBCData` (LOs, assessment criteria) | Job fails |
-| `parse_session_plan` | No | Session Plan PDF | `TopicRow`s per LO, numbering normalized to `1.1.1` | Job fails |
+| `parse_session_plan` | No | Session Plan PDF | `TopicRow`s per LO, numbering normalized to `1.1-1` | Job fails |
 | `align_sources` | No | the three parsed results | joined structure + `unmatched` list | Never fails on a mismatch — it reports it |
 | ⏸ review | — | — | trainer's `uc_id`, `lo_ids` | Not a failure; a waiting state |
 | `draft_cblm` | Yes | one (LO, topic, section) at a time + TR grounding + house rules + style spec | draft section | transient errors → backoff (§7) |
@@ -207,8 +208,7 @@ competency is about 5 LOs; if each LO has about 3 topics:
                                 ≈ 75 LLM calls per full run
 ```
 
-`SYSTEM_DESIGN.md` §6 says ~30, which counts 4 drafts per LO. The real number is likely
-2–3× that (§9, issue 1). LLM providers usually limit both **requests per minute** and
+`SYSTEM_DESIGN.md` §6 gives the same per-topic count. LLM providers usually limit both **requests per minute** and
 **tokens per minute**, and long grounded prompts usually hit the token limit first.
 
 **Decision: draft sequentially, through one paced LLM client.**
@@ -292,9 +292,7 @@ it directly.
 These are places where the docs disagree with each other or with how the libraries work.
 Each one needs a decision from you; none has been changed in the other docs yet.
 
-1. **LLM call estimate is too low.** `SYSTEM_DESIGN.md` §6 counts 4 drafts per LO
-   (~30 calls). Drafting is 4 sections per *topic*, so expect ~60–75 (§6 above). This
-   makes rate-limit pacing more important, not less.
+1. ~~**LLM call estimate is too low.**~~ Resolved: `SYSTEM_DESIGN.md` §6 now counts per topic.
 2. **Where checkpoints live.** The docs say the checkpoint is stored in `jobs.checkpoint`
    (a JSONB column). LangGraph's ready-made Postgres checkpointer
    (`langgraph-checkpoint-postgres`, `PostgresSaver`) creates and manages **its own
@@ -314,10 +312,7 @@ Each one needs a decision from you; none has been changed in the other docs yet.
    capstone's "real interrupt" point.
 4. **Two copies of job status.** `PipelineState.job_status` and `jobs.status` hold the same
    fact. Recommendation: keep only `jobs.status`; nodes update it as they run.
-5. **Stale lines in `SYSTEM_DESIGN.md`:** §5 point 3 mentions a `POST /generate` call
-   (that endpoint no longer exists); §5 point 1 mentions embeddings (cut); §3's
-   `generated_documents.section_type` comment refers to `doc_type = 'cblm_section'`,
-   which is no longer a value; §6 lists "single Supabase project" twice.
+5. ~~**Stale lines in `SYSTEM_DESIGN.md`.**~~ Resolved.
 6. ~~**Two `PLAN.md` files.**~~ Resolved: only `docs/plan/PLAN.md` remains;
    `docs/plans/` now holds only the project-management docs.
 

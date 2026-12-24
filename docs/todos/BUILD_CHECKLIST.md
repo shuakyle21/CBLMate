@@ -109,7 +109,7 @@ Open:
 - [ ] **T6.** `tr_cache` lookup by file hash; a repeat parse makes zero LLM calls (tested).
 - [ ] **T7.** CBC with `python-docx`, deterministic, tested on the sanitized fixture.
 - [ ] **T8.** Session Plan with `pdfplumber.extract_tables()` into `TopicRow`, no LLM; numbering
-      normalized to `1.1.1`; verified against `reference/SAMPLE-session-plan.pdf`.
+      normalized to `1.1-1`; verified against `reference/SAMPLE-session-plan.pdf`.
 - [ ] **T9.** `align_sources`: TR Element ↔ CBC LO ↔ Session Plan heading; unmatched surfaced,
       never guessed; `parsed_structures` persisted.
 - [ ] **T9.** `GET /projects/{id}/structure` returns UCs → LOs → topics plus `unmatched`.

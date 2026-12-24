@@ -180,7 +180,7 @@ templatization are new.
 3. **M2: Traceability assertable.** Every CBC assessment criterion traces to a TR
    performance criterion or critical aspect; every Critical Aspect assigned to ≥1 LO.
    *(This replaces the former Retriever milestone.)*
-4. **M3: CBLM drafter.** Four sections for one LO, topics and numbering taken from the
+4. **M3: CBLM drafter.** The sheets for one LO, topics and numbering taken from the
    parsed Session Plan. *(This replaces the former Session Plan drafter milestone.)*
 5. **M4: Interrupt + resume.** Job reaches `awaiting_review`; trainer reviews the alignment
    and picks UC and LO(s); resume produces CBLM for the **selected** LOs only.

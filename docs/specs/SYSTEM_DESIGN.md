@@ -4,7 +4,26 @@ Companion to `PLAN.md` (scope, decisions, milestones). This document covers the
 technical architecture: data model, API contracts, error handling, and what changes as
 the system grows. Where `PLAN.md` made a product/scope call, this document treats it as
 fixed input. Where a decision below is an implementation detail not covered by the
-grilling session, it's marked **(assumption)**. Flag it if you'd choose differently.
+planning interviews, it's marked **(assumption)**. Flag it if you'd choose differently.
+
+**What exists today:** the FastAPI skeleton, `/health`, a stub `GET /projects`, the data model
+and migrations `0001` and `0002`. Everything else here (parsers, graph nodes, Inngest
+functions, the Nuxt app) is planned. Terms: TESDA is the Technical Education and Skills
+Development Authority; TR is Training Regulation; CBC is Competency-Based Curriculum; CBLM is
+Competency-Based Learning Material.
+
+## The trainer's journey
+
+1. **Upload** the TR, CBC and Session Plan. A wrong file type is rejected on upload.
+2. **Parse** all three. A source that can't be parsed stops the run; the trainer replaces
+   the file and parses again.
+3. **Review and pause.** `align_sources` matches them and the trainer picks one Unit of
+   Competency and its Learning Outcomes. A mismatch warns but doesn't stop: an unmatched LO
+   can't be picked, the matched ones go ahead. A wrong match is fixed by replacing a source.
+4. **Generate:** draft, house rules, validate. A sheet still failing after two retries is
+   named as a gap and the rest still ships.
+5. **Deliver:** the trainer downloads the `.docx` and the traceability report, and finishes
+   any edits in Word.
 
 ---
 
@@ -87,8 +106,8 @@ grilling session, it's marked **(assumption)**. Flag it if you'd choose differen
 sources), align, **[interrupt]**, `draft_cblm`, house rules, validate, export. There is no
 `parse`/`generate` job-kind split: `POST /projects/{id}/parse` starts the only job, and
 `POST /jobs/{id}/resume` continues that **same** graph run from its checkpoint rather than
-starting a new one. The job **ends** at the interrupt (checkpoint persisted to
-`jobs.checkpoint`). No run is held open waiting on a human.
+starting a new one. The job pauses at the interrupt (checkpoint persisted to
+`jobs.checkpoint`); only the Inngest run ends there. No run is held open waiting on a human.
 
 **What Inngest does here (since 2026-12-22).** "Job" means the `jobs`
 row, which spans the pause. One job is two Inngest runs:
@@ -121,7 +140,8 @@ few-shot lookup, with a Pinecone adapter kept as a fallback. Planned, not built 
    really `.docx`? Session Plan: really a PDF with the expected table columns?).
 2. `POST /projects/{id}/parse` → the **only** job-start endpoint → parses all three,
    joins TR *Element* ↔ CBC *Learning Outcome* ↔ Session Plan LO heading, writes
-   `parsed_structures` (with any `unmatched` pairs), then **hits the interrupt**: persists
+   `parsed_structures` (with any `unmatched` pairs; how the join decides a match is **not yet
+   decided**), then **hits the interrupt**: persists
    the checkpoint, sets `status = awaiting_review`, and exits.
 3. Client reads `GET /projects/{id}/structure` and the trainer reviews the alignment and
    picks a Unit of Competency and Learning Outcomes.
@@ -178,7 +198,7 @@ parsed_structures (                      -- cache + the source of the UC/LO drop
 
 corpus_chunks (                          -- RAG INSURANCE ONLY, unused by default.
                                           -- Retrieval is behind RetrieverProtocol; the
-                                          -- MVP uses FewShotRetriever (no vector DB).
+                                          -- MVP's planned FewShotRetriever needs no vector DB.
                                           -- See PLAN.md "Vector store / RAG" row.
   id            uuid primary key,
   section_type  text not null,           -- 'info_sheet' | 'task_sheet' | 'self_check'
@@ -198,6 +218,8 @@ jobs (                                   -- one job kind now. No more parse/gene
                                           -- |done|failed
   checkpoint    jsonb,                   -- LangGraph checkpointer state; required to
                                           -- resume after the align_sources interrupt
+  selected_uc_id  text,                  -- saved by /resume. Not migrated yet (0003)
+  selected_lo_ids jsonb,                 -- saved by /resume. Not migrated yet (0003)
   error         text,
   created_at    timestamptz default now(),
   updated_at    timestamptz default now()
@@ -207,8 +229,8 @@ job_events (                             -- per-node trace, drives both UI progr
   id            uuid primary key,        -- and the agent-workflow demo/debug story
   job_id        uuid references jobs(id),
   node_name     text not null,           -- 'parse_tr' | 'parse_cbc' | 'parse_session_plan'
-                                          -- | 'align_sources' | 'retriever' | 'cblm_drafter'
-                                          -- | 'apply_house_rules' | 'validator'
+                                          -- | 'align_sources' | 'draft_cblm'
+                                          -- | 'apply_house_rules' | 'validator' | 'export'
   lo_id         text,                    -- null for job-level nodes (parsers, align_sources)
   status        text not null,           -- started|succeeded|failed|retried
   detail        jsonb,                   -- e.g. {"retry_count": 1, "sheet_number": "1.1-1",
@@ -225,13 +247,19 @@ generated_documents (
   lo_id         text not null,
   sheet_number  text not null,           -- as printed, e.g. '1.1-1'. With lo_id and doc_type it
                                           -- names one sheet. Not migrated yet (0003)
-  section_type  text,                    -- null unless doc_type = 'cblm_section'
+  section_type  text,                    -- unused, duplicates doc_type; leave null
   content       jsonb not null,          -- STRUCTURED content, not just the rendered file.
                                           -- Required so post-MVP chat / "Improve with AI"
                                           -- can read and patch a section without
                                           -- re-parsing the .docx. See §9.
   storage_path  text not null,           -- rendered .docx
   status        text not null,           -- 'ok' | 'failed_after_retries'
+  created_at    timestamptz default now()
+)
+
+tr_cache (                              -- planned (0003): skips re-structuring the same TR
+  file_sha256   text primary key,
+  structure     jsonb not null,
   created_at    timestamptz default now()
 )
 ```
@@ -264,7 +292,8 @@ POST   /projects/{id}/parse                         → { job_id }
 
 GET    /projects/{id}/structure                     → { ucs: [{ id, title,
          los: [{ id, title, tr_element_id,
-                 topics: [{ number, content, subtopics }] }] }], unmatched: [...] }
+                 topics: [{ number, content, subtopics }] }] }], unmatched: [...],
+         warnings: [...] }          (missing or unlisted topics, reused sheet numbers)
        Drives the UC / Learning Outcome dropdown and the alignment-review view; `topics`
        is what was parsed from the Session Plan for that LO.
 
@@ -276,13 +305,20 @@ POST   /jobs/{job_id}/resume                        → { job_id }
        approve/edit payload shape.
 
 GET    /jobs/{job_id}
-       → { status, events: [job_event...], error? }
+       → { status, events: [job_event...], error?, failed_sheets: [{ lo_id, doc_type,
+           sheet_number }] }        (status is done even with gaps)
+
+GET    /jobs/{job_id}/report
+       → LO and assessment-criterion coverage, validator pass/fail detail
+
+POST   /chat                                         (proposed, see PLAN.md §1)
+       { message } → { reply }      (no files, no graph run)
 
 GET    /jobs/{job_id}/events                         (optional, if events list grows large)
        → [job_event...]
 
 GET    /projects/{id}/documents
-       → [{ doc_type, lo_id, sheet_number, section_type?, status, download_url }]
+       → [{ doc_id, doc_type, lo_id, sheet_number, status, download_url }]
 
 GET    /documents/{doc_id}/download
        → signed Supabase Storage URL (redirect) or streamed file
@@ -298,7 +334,7 @@ guessing even without real auth, at zero cost.
 
 There are three separate retry and failure layers. Don't conflate them.
 
-1. **Transient API failures** (Groq/OpenRouter/embeddings 429s, timeouts, 5xxs).
+1. **Transient API failures** (Groq/OpenRouter 429s, timeouts, 5xxs).
    Wrap every external call with exponential backoff (`tenacity`, 3 to 5 attempts). This is
    plumbing, not part of the graded agent logic. It should be invisible when it works.
 
@@ -306,23 +342,22 @@ There are three separate retry and failure layers. Don't conflate them.
    Validator fails a specific sheet (LO, type, number) → route back to that sheet's Drafter
    with the validation failure reason appended to its prompt context. A sheet the Session
    Plan lists but the draft lacks is such a failure; the matching rules are in
-   `CBC_DOMAIN_RULES.md` §9. (Session Plan has
-   no drafter and nothing to validate here. It is its own failure mode, e.g. an unexpected
-   table layout, is a `parse_session_plan` failure and belongs to point 3 below, the same
-   as a TR/CBC parse failure.)
+   `CBC_DOMAIN_RULES.md` §9. A Session Plan
+   that can't be parsed (e.g. an unexpected table layout) is not a validation failure: it
+   belongs to point 3 below, like a TR or CBC parse failure.
    Bounded at **2 retries per sheet** (confirmed 2026-12-24). On exhausting retries: mark that
    `generated_documents` row `status = 'failed_after_retries'`, log a `job_events` entry,
    and **let the rest of the pipeline continue**. One bad LO does not fail the whole
-   competency run. The job's final status is `done` with a partial-failure summary, not
+   competency run. The job's final status is `done`, with the gaps in `failed_sheets`, not
    `failed`, unless *everything* failed.
 
 3. **Job-level failure** (the Inngest run crashes: Parser can't extract anything usable, out of
    retries on a transient error, uncaught exception). Job status → `failed`, error
    surfaced verbatim in `jobs.error`. **Do not auto-retry the whole job.** Nodes have
-   side effects (Storage writes, corpus reads) and re-running from scratch on a partial
+   side effects (Storage writes, database rows) and re-running from scratch on a partial
    failure wastes free-tier rate-limit budget. **(assumption, revisit if it becomes
-   annoying):** user re-triggers manually via a new `POST /generate` call; add
-   checkpoint/resume only if manual re-runs prove costly in practice.
+   annoying):** the trainer fixes the cause and calls `POST /projects/{id}/parse` again, which
+   starts a new job. Resuming a failed job from its checkpoint is not in the MVP.
 
 **A fourth state that is not a failure: `awaiting_review`.** The `align_sources` interrupt
 suspends the graph mid-run. It must not be modelled as an error, a timeout, or a stalled
@@ -361,14 +396,13 @@ least 2 minutes. Milestone 0's smoke test should also note observed rate-limit b
   became a real multi-trainer tool, raise the concurrency limit and consider splitting
   "interactive" work (Parser, cheap) from "heavy" work (Drafters) into separate Inngest
   functions with their own limits.
-- **Failover/redundancy:** none. There is one local Inngest server, one Supabase project, one
-  Supabase project. A capstone demo doesn't need HA; note it as a known, deliberate gap
+- **Failover/redundancy:** none. There is one local Inngest server, one Supabase project. A capstone demo doesn't need HA; note it as a known, deliberate gap
   rather than an oversight.
 - **Auth/multi-tenancy:** deferred per `PLAN.md`. Re-enabling Google OAuth via Supabase
   is the first thing to reintroduce if this becomes a real product, at which point every
   query in §3 needs a `user_id` scope added.
 - **Full-qualification scope (all competencies, not one):** the milestone structure in
-  `PLAN.md` treats this as a config change once the single-competency loop is proven.
+  `PLAN.md` treats this as a config change once the single-competency loop is proven,
   but at that volume (~4× the calls above), free-tier rate limits stop being a minor
   pacing concern and become the dominant design constraint; likely needs chunking into
   one sub-job per competency rather than one job for the whole qualification.

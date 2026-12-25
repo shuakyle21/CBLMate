@@ -160,7 +160,8 @@ of sync with the code.**
   compounding-error chain, the `draft_session_plan` (generation) node, and any
   topic-derivation guesswork in `draft_cblm`. The TR is parsed in full and is the
   grounding authority; the CBC drives per-LO generation; the Session Plan supplies CBLM's
-  topic list and `1.1.1`-style numbering directly, via `parse_session_plan` (no LLM).
+  topic list and sheet numbering directly, via `parse_session_plan` (no LLM). Sheets print
+  the number as `1.1-1`; a Session Plan's `1.1.1` means the same sheet.
   Everything generated must still trace to an Assessment Criterion. See
   `docs/specs/CBC_DOMAIN_RULES.md` §9, resolved 2026-08-22.
 - Grounding: **TR-grounded traceability, not exemplar RAG** (locked 2026-08-18). Style

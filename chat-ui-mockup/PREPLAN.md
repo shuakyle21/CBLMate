@@ -19,7 +19,7 @@ fixes PLAN, not this file.
 |---|---|
 | D1 | `docs/plan/PLAN.md` is the canonical path. T1a ports the three-upload text from `git show HEAD:docs/plans/PLAN.md` and keeps the Inngest, `tr_cache` and tagline edits. |
 | D2 | Inngest + Postgres `tr_cache`. No separate queue or cache service. The old T6/T17/T19 wording is rewritten. |
-| D3 | UI = a **Nuxt app in `web/`** using Nuxt UI chat components from the Vercel "Nuxt AI chatbot" template. The template's streaming, auth and database parts are skipped. It proxies to FastAPI through Nitro (no CORS task). Runs locally for the stranger test; no Vercel hosting. `frontend/` stays frozen. |
+| D3 | UI = a **Nuxt app in `web/`** using Nuxt UI chat components from the Vercel "Nuxt AI chatbot" template. The template's streaming, auth and database parts are skipped. It proxies to FastAPI through Nitro (no CORS task). Runs locally for the stranger test; no Vercel hosting. The old Next.js `frontend/` was removed 2026-12-24. |
 | D4 | Fallback if the UI slips: FastAPI `/docs`. The M6 minimum artifact never depended on the UI. |
 | D5 | Core panels: chat thread with review card, Activity (agents live), Report, Documents download list. Canvas preview and the multi-run sidebar are **stretch** (T22, T23), after the UI checkpoint. |
 | D6 | `ReportOut` is a fixed Pydantic model, additive changes only. T13b must persist cited criteria per section so the report can be filled. |

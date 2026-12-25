@@ -8,7 +8,7 @@ Companion to `PRODUCT.md` (users and principles), `PLAN.md` (scope, milestones),
 
 **Status (2026-12-23).** The design philosophy now follows `chat-ui-mockup/index.html`. It
 replaces the earlier warm off-white, IBM Plex system inherited from TESDA TVI-CAMS, which
-the frozen `frontend/` prototype still uses. The active UI plan is the minimal Nuxt UI chat
+the old Next.js `frontend/` prototype used (removed 2026-12-24, still in git history). The active UI plan is the minimal Nuxt UI chat
 frontend in `PLAN.md` §1, with the static mockup as its
 visual reference. Nothing here widens that scope.
 

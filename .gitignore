@@ -14,10 +14,8 @@ venv/
 .env.local
 .mcp.json
 
-# Node (frontend)
+# Node
 node_modules/
-
-.next/
 .claude
 .agents
 .skills-lock.json

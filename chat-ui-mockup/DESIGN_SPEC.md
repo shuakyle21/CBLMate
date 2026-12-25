@@ -1,7 +1,7 @@
 # Chat interface: design spec
 
 **Status: static mockup. Nothing here is wired to the backend.** It is the visual reference
-for the minimal Nuxt UI chat frontend in `PLAN.md` §1. `frontend/` stays frozen.
+for the minimal Nuxt UI chat frontend in `PLAN.md` §1. The old Next.js `frontend/` was removed 2026-12-24.
 
 Open `index.html` in a browser. It needs no server and no build. Public Sans and
 Geist Mono load from Google Fonts and fall back to a system font offline.

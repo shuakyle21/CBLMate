@@ -181,7 +181,7 @@ Open:
 ## 7. Nuxt chat UI (F5): `web/`
 
 Design reference: `chat-ui-mockup/` (structure, not the exact look). Core panels: chat thread
-with review card, Activity, Report, Documents. `frontend/` (Next.js) stays frozen.
+with review card, Activity, Report, Documents. The old Next.js `frontend/` was removed 2026-12-24 (see git history).
 
 - [ ] **T18a.** Nuxt app in `web/` with Nuxt UI chat components from the template (verify which
       ones are usable standalone); skip streaming, auth and database parts.

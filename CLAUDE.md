@@ -22,8 +22,9 @@ function, and no UI app yet** (`web/` does not exist). The `tr_cache` table stil
 `docs/todos/BUILD_CHECKLIST.md` §1, and check it before assuming any given piece exists.
 
 **Frontend (2026-12-23):** the UI is a minimal **Nuxt** chat app using Nuxt UI chat
-components, with `chat-ui-mockup/` as its visual reference. The Next.js `frontend/` stays in
-the repo, **frozen**: no further work goes into it, do not delete it. See
+components, with `chat-ui-mockup/` as its visual reference. The old Next.js prototype in
+`frontend/` was **removed on 2026-12-24**; it is recoverable from git history
+(`git log -- frontend/`). See
 `docs/plan/PLAN.md` §1 Frontend row and `docs/todos/BUILD_CHECKLIST.md`.
 
 ## Commands
@@ -69,17 +70,6 @@ inngest dev -u http://localhost:8000/api/inngest
 Frontend: **Nuxt, not built yet** (`docs/todos/BUILD_CHECKLIST.md`). Will live in a new
 `web/` directory as its own process, reaching FastAPI over HTTP through Nitro server routes.
 
-`frontend/` (Next 16 + React 19 + Tailwind v4) is **frozen**. It still builds/lints, but
-no further work goes into it:
-
-```bash
-cd frontend && npm run lint
-```
-
-```bash
-cd frontend && npm run build
-```
-
 ## Architecture
 
 ### Backend (`backend/app/`)
@@ -104,14 +94,11 @@ process, proxying to FastAPI through Nitro (so no CORS middleware): three upload
 TR/CBC/Session Plan, job-status polling, a UC/LO selection and alignment-review step on
 `awaiting_review`, and a download for the final `.docx`.
 
-### `frontend/` (frozen Next.js prototype, `frontend/src/`)
+### Removed: `frontend/` (old Next.js prototype)
 
-Kept in the repo for reference, not deleted, but receives no further work. Four flows
-under `app/projects/[id]/`: `sources` → `select` → `run` (with `run/review`) →
-`results`, all rendered from `lib/mock.ts` fixtures. No HTTP client was ever wired in.
-`app/globals.css`'s design tokens (ported from `ui_kits/cbc/tokens.css`) and the
-accessibility comments from `docs/specs/DESIGN.md` §11 remain the design system's
-historical record if the UI is ever revisited.
+Deleted on 2026-12-24. It was a Next 16 + React 19 + Tailwind v4 prototype with four mock
+flows (`sources` → `select` → `run` → `results`) rendered from fixtures, and no HTTP
+client. To look at it, check out a commit from before the removal (`git log -- frontend/`).
 
 ### Deployment
 
@@ -147,7 +134,7 @@ of sync with the code.**
 - `docs/assets/`: reference diagrams/images (data model, user
   flows) linked from the specs above.
 - `prototype/`: static self-contained HTML prototype (`standalone.html`, no build
-  step) that the Next.js app was built from. `ui_kits/cbc/` holds its component,
+  step) that the old, now-removed Next.js prototype was built from. `ui_kits/cbc/` holds its component,
   foundation, and screen fragments plus `tokens.css`.
 - `chat-ui-mockup/`: static mockup of a chat-based UI (`index.html`, no build step) and
   its `DESIGN_SPEC.md`. The visual reference for the Nuxt app.
@@ -199,7 +186,7 @@ of sync with the code.**
   checkpoint stay in LangGraph. Functions use `retries=0`. See `SYSTEM_DESIGN.md` §2.
 - Backend: FastAPI/Python. Frontend: minimal Nuxt chat app (Nuxt UI), own process over HTTP
   (uploads, job-status view, review step, download link). Do not build a full trainer
-  dashboard/product. `frontend/` (Next.js) stays, frozen.
+  dashboard/product. The old Next.js `frontend/` was removed 2026-12-24.
 - Output: generate → `.docx` via `docxtpl` against real TESDA template files. No
   in-app rich editor. The Nuxt canvas shows a **read-only** preview of the `.docx`
   (`docx-preview`, since 2026-12-24); the trainer downloads it to edit in Word.
@@ -233,7 +220,6 @@ Hard limits for this repo. The locked scope decisions above carry the reasons.
 - **Don't commit institutional files.** Nothing from `private/`, no real CBC/CBLM `.docx`,
   no `.env`. Only sanitized files in `fixtures/sanitized/`.
 - **Don't force-push, and don't push to `main`.** Branch, push, open a PR.
-- **Don't touch `frontend/`.** It is frozen. Don't delete it either.
 - **Don't build outside the plan:** no auth, no vector store as the default, no generated CBC
   or Session Plan, no LLM validator, no synchronous job handling, no Gradio, no CORS
   middleware. If a task seems to need one, flag it.

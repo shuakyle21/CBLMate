@@ -105,7 +105,7 @@ Source: `.../docs/todos/BUILD_CHECKLIST.md` §6
 53. **Add review/edit + resume step on `awaiting_review`**
 54. **Surface `/jobs/{id}/report` in status UI**
 55. **Add `.docx` download flow**
-56. **Keep scope minimal; preserve frozen `frontend/` untouched**
+56. **Keep scope minimal** (the old Next.js `frontend/` was removed 2026-12-24)
 
 Done criteria: UI can create/open project, upload, run, pause/review/resume, and download outputs.  
 Source: `.../docs/todos/BUILD_CHECKLIST.md` §7

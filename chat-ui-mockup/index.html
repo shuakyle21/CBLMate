@@ -312,7 +312,7 @@ ul.issues { flex: none; max-height: 112px; overflow-y: auto; padding: 10px 16px;
 @media (max-width: 520px) { #hdr { padding: 16px; } #hdr .fields { grid-template-columns: minmax(0, 1fr); } }
 .paper :is(h2, h3, h4) { font-weight: 700; line-height: 1.25; text-align: left; } .paper h2 { font-size: 16pt; margin-bottom: 6pt; } .paper h3 { font-size: 14pt; margin-bottom: 12pt; } .paper h4 { font-size: 12pt; margin: 14pt 0 6pt; }
 .paper p { margin: 0 0 8pt; text-wrap: wrap; } .paper ul, .paper ol { margin: 0 0 8pt; padding-left: 24pt; } .paper li { margin-bottom: 3pt; }
-.paper td, .paper th { border: 1px solid #52525B; padding: 4pt 6pt; text-align: left; vertical-align: top; font-weight: 400; } .paper th { font-weight: 700; white-space: nowrap; } .paper table { margin-bottom: 10pt; }
+.paper td, .paper th { border: 1px solid #52525B; padding: 4pt 6pt; text-align: left; vertical-align: top; font-weight: 400; } .paper th { font-weight: 700; white-space: nowrap; } .paper table { margin-bottom: 10pt; } .paper .pcc { width: 100%; } .paper .pcc :is(th, td):not(:first-child) { width: 14mm; text-align: center; } .paper .pcc tr { break-inside: avoid; }
 .paper figure { margin: 6pt auto 12pt; width: 10cm; } .paper figure div { height: 7.5cm; display: grid; place-items: center; border: 1px solid #A1A1AA; color: var(--text-2); padding: 12px; text-align: center; } .paper figcaption { margin-top: 4pt; text-align: center; }
 .paper .ai { margin: 16pt 0 0; font-style: italic; }
 .paper .cite { position: relative; font-size: calc(11px / var(--zoom, 1)); line-height: 1.4; text-align: left; } .paper .cite::after { content: ''; position: absolute; inset: calc(-4px / var(--zoom, 1)) -1px; }
@@ -528,7 +528,7 @@ function buildLog(ids, variant) {
       e('validator', id, 'started'); if (bad === 1 && !attempt) { mark.validating = ev.length; mark.validatingNow = t; }
       t += 1;
       if (attempt < Math.min(bad, 2)) { e('validator', id, 'retried', { retry_count: attempt + 1, reason: bad === 3 ? GAP_REASON : RETRY_REASON }); t += 4; continue; }
-      e('validator', id, bad === 3 ? 'failed' : 'succeeded', bad === 3 ? { retry_count: 2, reason: GAP_REASON } : { checks: 8 }); break;
+      e('validator', id, bad === 3 ? 'failed' : 'succeeded', bad === 3 ? { retry_count: 2, reason: GAP_REASON } : { checks: 10 }); break;
     }
     t += 4;
   });
@@ -667,7 +667,7 @@ function sectionCards(v) {
     const ds = v.docs.filter(d => d.lo_id === id), ok = ds.filter(d => d.status === 'ok').length;
     return `<details class="lo" ${(v.missing.length ? ok < 4 : id === 'LO-2') ? 'open' : ''}><summary><span class="lochip">${id}</span><span class="grow trunc">${lo(id).title}</span><span class="mono">${ok} / 4</span>${ok === 4 ? badge('green', 'check', 'ok') : badge('amber', 'tri', 'partial')}${ic('chev', 'chev')}</summary>
       <div class="secs">${ds.map(d => d.status === 'ok'
-        ? `<div class="sec">${ic('file')}<button class="open" data-act="doc" data-v="${id}:${d.doc_type}">${TYPES[d.doc_type]}</button><button class="ib sm" data-act="dl" data-v="${id}:${d.doc_type}" aria-label="Download ${id} ${TYPES[d.doc_type]}" title="Download .docx">${ic('download')}</button></div>`
+        ? `<div class="sec">${ic('file')}<button class="open" data-act="doc" data-v="${id}:${d.doc_type}">${TYPES[d.doc_type]}${d.doc_type === 'task_sheet' ? ' <span class="sub">with Performance Criteria Checklist</span>' : ''}</button><button class="ib sm" data-act="dl" data-v="${id}:${d.doc_type}" aria-label="Download ${id} ${TYPES[d.doc_type]}" title="Download .docx">${ic('download')}</button></div>`
         : `<div class="sec miss">${ic('fileoff')}<div class="grow"><b style="font-weight:500">${TYPES[d.doc_type]}</b><div class="sub">Not generated. Validation failed after 2 retries.</div></div>${badge('red', '', 'failed after retries')}</div>`).join('')}</div></details>`;
   }).join('')}</div>`;
 }
@@ -751,7 +751,7 @@ function report(v) {
   const retries = v.events.filter(e => e.status === 'retried').length;
   return `<div class="card kpis" style="margin-bottom:14px"><div><b>${cov}/${all.length}</b><span class="sub">criteria covered</span></div><div><b>${ca}/${sel.flatMap(l => l.ca).length}</b><span class="sub">critical aspects</span></div><div><b>${retries}</b><span class="sub">validator retries</span></div></div>
     <section class="sect"><h2>Criteria coverage</h2><p class="sub">Each CBC criterion links to its TR performance criterion.</p><div class="card">${sel.map(l => `<div class="lgroup row"><span class="lochip">${l.id}</span><span class="trunc">${l.title}</span></div>${Object.entries(l.acs).map(([n, a]) => { const s = state({ l, n }); return `<div class="crit"><span class="${{ ok: 'c-green', gap: 'c-red', wait: 'c-mute' }[s]}">${ic({ ok: 'check', gap: 'alert', wait: 'dot' }[s])}</span><div class="grow">${a[0]}${s === 'gap' ? '<div class="sub">Not covered. Only the missing Task Sheet practises it.</div>' : s === 'wait' ? '<span class="sr"> pending</span>' : ''}</div>${cite(n)}</div>`; }).join('')}`).join('')}</div></section>
-    <section class="sect"><h2>Validator checks</h2><p class="sub">Fixed rules, not an LLM opinion.</p><div class="card">${['Required sections present', 'No empty placeholders', 'Outcome count matches the TR', 'Topic numbers match the Session Plan', 'Every topic traces to a criterion', 'Self-Check has 10 to 20 items', 'Task Sheet has at least 2 assessment methods', 'AI-use disclosure present', 'Page format matches the 2026 Style Matrix'].map((c, i) => { const bad = gapLo && (i === 6 || i === 0); return `<div class="crit"><span class="${bad ? 'c-red' : fin ? 'c-green' : 'c-mute'}">${ic(bad ? 'alert' : fin ? 'check' : 'dot')}</span><span class="grow">${c}</span><span class="mono sub">${bad ? gapLo : fin ? 'pass' : 'pending'}</span></div>`; }).join('')}</div></section>`;
+    <section class="sect"><h2>Validator checks</h2><p class="sub">Fixed rules, not an LLM opinion.</p><div class="card">${['Required sections present', 'No empty placeholders', 'Outcome count matches the TR', 'Topic numbers match the Session Plan', 'Every topic traces to a criterion', 'Self-Check has 10 to 20 items', 'Task Sheet has at least 2 assessment methods', 'Task Sheet has a Performance Criteria Checklist, one row per step', 'AI-use disclosure present', 'Page format matches the 2026 Style Matrix'].map((c, i) => { const bad = gapLo && (i === 6 || i === 0); return `<div class="crit"><span class="${bad ? 'c-red' : fin ? 'c-green' : 'c-mute'}">${ic(bad ? 'alert' : fin ? 'check' : 'dot')}</span><span class="grow">${c}</span><span class="mono sub">${bad ? gapLo : fin ? 'pass' : 'pending'}</span></div>`; }).join('')}</div></section>`;
 }
 const none = (i, h, p) => `<div class="none">${ic(i)}<h2>${h}</h2><p class="sub">${p}</p></div>`;
 
@@ -850,7 +850,10 @@ function issues(paper, type) {
     if (!/\([^()]+, (\d{4}|n\.d\.)\)/.test(paper.textContent)) out.push('Add an in-text citation in APA form: (Author, Year).');
   }
   if (type === 'self_check') { const n = items(paper), [lo, hi] = MATRIX.selfCheck; if (n < lo || n > hi) out.push(`Self-Check has ${n} items. The matrix asks for ${lo} to ${hi}.`); }
-  if (type === 'task_sheet') { const h = heads.find(e => /^assessment method$/i.test(e.textContent.trim())), n = h?.nextElementSibling?.querySelectorAll('li').length ?? 0; if (h && n < MATRIX.methods) out.push(`Task Sheet lists ${n} assessment method${n === 1 ? '' : 's'}. The matrix asks for at least ${MATRIX.methods}.`); }
+  if (type === 'task_sheet') { const h = heads.find(e => /^assessment method$/i.test(e.textContent.trim())), n = h?.nextElementSibling?.querySelectorAll('li').length ?? 0; if (h && n < MATRIX.methods) out.push(`Task Sheet lists ${n} assessment method${n === 1 ? '' : 's'}. The matrix asks for at least ${MATRIX.methods}.`);
+    const steps = heads.find(e => /^procedures$/i.test(e.textContent.trim()))?.nextElementSibling?.querySelectorAll('li').length ?? 0;
+    const rows = [...(heads.find(e => /^performance criteria checklist \d+\.\d+-\d+$/i.test(e.textContent.trim()))?.parentElement.querySelectorAll('.pcc tbody tr') ?? [])].filter(r => r.cells[0]?.textContent.trim()).length;
+    if (!rows) out.push('The Performance Criteria Checklist is missing, empty or has no sheet number.'); else if (rows !== steps) out.push(`The Performance Criteria Checklist has ${rows} rows for ${steps} procedure steps.`); }
   if (type === 'answer_key') { const n = items(parsed(S.drafts[S.doc.split(':')[0] + ':self_check']?.html ?? original('self_check'))), have = [...paper.querySelectorAll('tr')].filter(t => t.querySelectorAll('td').length === 2 && t.lastElementChild.textContent.trim()).length; if (have !== n) out.push(`Answer Key has ${have} answers for ${n} Self-Check items.`); }
   if (!paper.textContent.includes(AI_NOTE)) out.push('The AI-use disclosure is missing.');
   return out;
@@ -918,13 +921,14 @@ const DOCS = {
     <h4>Summary</h4><ul><li>The installation design decides where everything goes.</li><li>Local availability decides which bedding you use.</li><li>The brooding facility must be ready before the chicks arrive.</li></ul>
     <h4>Self-Check</h4><p>Answer the 10 questions in the Self-Check for this module. The Answer Key is at the end of the module.</p>
     <h4>References</h4><p>Technical Education and Skills Development Authority. (n.d.). <i>Training Regulations: Organic Agriculture Production NC II</i>.</p>`,
-  task_sheet: `<h3>Task Sheet: Set Up a Brooding Facility</h3>
+  task_sheet: `<h3>Task Sheet 1.2-3: Set Up a Brooding Facility</h3>
     <table><tr><th>Learning Outcome</th><td>LO 2: Set up cage equipment</td></tr><tr><th>Objective</th><td>Given the materials below, set up a brooding facility that matches the installation design. ${cite('2.4')}</td></tr><tr><th>Time Required</th><td>2 hours</td></tr></table>
     <h4>Resources</h4><ul><li>Housing equipment installation design</li><li>Bulb or charcoal, and a one-gallon tin can</li><li>Rice hull or other bedding material</li><li>Feeding trough and water containers</li></ul>
     <h4>Safety Requirements</h4><ul><li><b>PPE:</b> protective gloves, mask and rubber boots.</li><li><b>Hazards:</b> burns from the heat source, fire in dry bedding, and dust.</li><li><b>Precautions:</b> keep the heat source clear of dry bedding and let it cool before you move it.</li></ul>
     <h4>Procedures</h4><ol><li>Read the installation design and mark the brooding area.</li><li>Spread the bedding over the marked area. ${cite('2.3')}</li><li>Install the feeding trough and waterer. ${cite('2.1')}</li><li>Set the heat source in the position shown. ${cite('2.4')}</li><li>Compare the finished set-up with the design and correct any difference.</li></ol>
     <h4>Expected Output</h4><p>A brooding facility ready to receive chicks, with photos for your portfolio.</p>
-    <h4>Assessment Method</h4><ul><li>Observation with oral questioning</li><li>Product evaluation of the finished facility</li></ul>`,
+    <h4>Assessment Method</h4><ul><li>Observation with oral questioning</li><li>Product evaluation of the finished facility</li></ul>
+    <h4>Performance Criteria Checklist 1.2-3</h4><p>Did you…</p><table class="pcc"><thead><tr><th scope="col">Criteria</th><th scope="col">Yes</th><th scope="col">No</th></tr></thead><tbody><tr><td>1. mark the brooding area shown in the installation design?</td><td></td><td></td></tr><tr><td>2. spread the bedding evenly over the marked area?</td><td></td><td></td></tr><tr><td>3. install the feeding trough and waterer in position?</td><td></td><td></td></tr><tr><td>4. set the heat source where the design shows it?</td><td></td><td></td></tr><tr><td>5. compare the finished set-up with the design and correct any difference?</td><td></td><td></td></tr></tbody></table>`,
   self_check: `<h3>Self-Check</h3><p><b>Multiple choice.</b> Write the letter of the best answer.</p><ol class="mc">${MC.map(q => `<li>${q[0]} ${cite(q[3])}<span>${q[1].map((o, i) => `<i>${'ABCD'[i]}. ${o}</i>`).join(' ')}</span></li>`).join('')}</ol>`,
   answer_key: `<h3>Answer Key</h3><table><tr><th>Item No.</th><th>Correct Answer</th></tr>${MC.map((q, i) => `<tr><td>${i + 1}</td><td>${q[2]}</td></tr>`).join('')}</table>`,
 };

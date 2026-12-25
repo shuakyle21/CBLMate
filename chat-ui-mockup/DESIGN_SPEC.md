@@ -153,6 +153,7 @@ paper in both themes, in real units, scaled to fit or at 100%.
 | Arial or Bookman Old Style, 11 to 12 pt, 1.15 to 1.5 spacing | Chosen in the Header dialog, which offers nothing else |
 | Images 7.5 x 10 cm, "Figure 1" captions below | Placeholder size fixed, captions checked |
 | Information Sheet and Task Sheet parts | Checked: present and not empty |
+| Performance Criteria Checklist in the Task Sheet | Checked: present, numbered like its sheet, one row per procedure step |
 | 10 to 20 Self-Check items, one answer each | Checked |
 | At least 2 assessment methods | Checked |
 | APA 7th, (Author, Year) in the text | Presence of an in-text citation checked, not its accuracy |

@@ -1,4 +1,4 @@
-# tesda-cbc-agent
+# CBLMate
 
 AI-powered CBLM drafting for TESDA trainers.
 
